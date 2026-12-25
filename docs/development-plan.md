@@ -109,7 +109,7 @@ This is a prototype engineering project. No circuit, firmware, security property
 
 ### Gate 3 — PC host application
 
-**Checkpoint:** A Python host reference utility exists at `software/host/bfim_host.py`, with package creation, key generation, verification, inspection and BFTR upload commands. Unit tests are authored but have not yet been executed in this environment. Serial interoperability is pending the ESP32 receiver.
+**Checkpoint:** A Python host reference utility exists at `software/host/bfim_host.py`, with package creation, key generation, verification, inspection and BFTR upload commands. Seven host unit tests passed in GitHub Actions run #1 (run ID 51712442520). This is host-side evidence only; serial interoperability is pending the ESP32 receiver.
 
 **Outputs**
 - software/host_tool/ source package.
@@ -232,4 +232,4 @@ The user confirmed that all components are available except the ATmega328P-PU DI
 
 The current hardware proposal is maintained in [hardware/hardware-design-baseline.md](../hardware/hardware-design-baseline.md). Do not wire from older GPIO tables in historical notes. Current proposed mapping excludes GPIO12, assigns W25Q32 CS to GPIO17 and buzzer control to GPIO16, and reserves GPIO35 as ISP MISO. This remains a proposed pin allocation, not a validated schematic.
 
-No firmware build, host utility, physical hardware test, cryptographic test vector, reset-interlock measurement, PCB validation or release is claimed as complete. Update each gate only when its exit criteria have recorded evidence.
+The host reference utility and seven host CI tests are complete. No ESP32 firmware build, physical hardware test, cross-platform cryptographic test vector, reset-interlock measurement, PCB validation or release is claimed as complete. Update each gate only when its exit criteria have recorded evidence.
