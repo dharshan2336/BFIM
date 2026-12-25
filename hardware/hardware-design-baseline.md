@@ -38,22 +38,24 @@ This allocation avoids GPIO12 and avoids using strap pins for the newly assigned
 
 Unused GPIOs remain unconnected in this baseline. Do not use GPIO6–GPIO11. GPIO34/35/36/39 are input-only; GPIO35 is used only as ISP MISO.
 
-## 3. W25Q32JV — 8-pin package connection
+## 3. W25Q32JV breakout-module interface
 
-This table applies to the common 8-pin package only. Verify the marking and package datasheet before connecting; W25Q32 variants and packages may have different pin arrangements.
+The user confirmed this is a breakout module, not a bare IC. The module PCB may include pull-ups, a regulator, level shifters or only the flash IC and passive components. Do not assume its VCC pin accepts 5 V, and do not duplicate pull-ups until the exact board is inspected.
 
-| W25Q32JV pin | Signal | Connection |
+The Winbond W25Q32JV itself requires a 2.7–3.6 V supply. The manufacturer datasheet identifies the standard 8-pin signals as /CS, DO, /WP, GND, DI, CLK, /HOLD(or /RESET), and VCC. The breakout's external header labels and pin order are board-specific.
+
+| Common breakout label | Connect to ESP32 DevKit V1 | Notes |
 |---|---|---|
-| 1 | /CS | ESP32 GPIO17; 10 kΩ pull-up to 3.3 V |
-| 2 | DO / IO1 | ESP32 GPIO19 |
-| 3 | /WP / IO2 | 10 kΩ pull-up to 3.3 V |
-| 4 | GND | Common ground |
-| 5 | DI / IO0 | ESP32 GPIO23 |
-| 6 | CLK | ESP32 GPIO18 |
-| 7 | /HOLD / IO3 | 10 kΩ pull-up to 3.3 V |
-| 8 | VCC | Regulated 3.3 V; 100 nF ceramic decoupling close to IC |
+| CS / SS | GPIO17 | Active-low chip select |
+| DO / SO / MISO | GPIO19 | Flash output to ESP32 input |
+| DI / SI / MOSI | GPIO23 | ESP32 output to flash input |
+| CLK / SCK | GPIO18 | SPI clock |
+| GND | GND | Common ground |
+| VCC | **Only after board inspection** | Determine whether header VCC is 3.3 V only or accepts a higher input via onboard regulator |
 
-Use standard SPI mode and begin at a conservative clock rate during bring-up. Check the exact W25Q32JV datasheet for the selected speed grade and voltage range.
+If the module exposes WP and HOLD pins, confirm whether the board already pulls them high. If not, pull them up to 3.3 V as specified by the chip datasheet. Do not leave these pins floating in standard SPI mode. Confirm whether the breakout contains level shifters; a 3.3 V flash IC is not 5 V tolerant simply because it is mounted on a module.
+
+Use standard SPI mode and begin at a conservative clock rate during bring-up. Read the module silkscreen and inspect both sides before wiring. Exact module pin order remains unconfirmed.
 
 ## 4. ATmega328P-PU — DIP-28 target connections
 
