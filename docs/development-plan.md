@@ -3,7 +3,7 @@
 **Project:** Bootloader and Firmware Integrity Manager (BFIM)  
 **Plan revision:** 1.0  
 **Prepared:** 25 December 2026  
-**Status:** Active plan — requirements and architecture gate in progress  
+**Status:** Active plan — Gate 0 partially complete; host reference implementation and protocol baseline added  
 **Repository:** https://github.com/dharshan2336/BFIM
 
 ## Mission
@@ -33,6 +33,8 @@ This is a prototype engineering project. No circuit, firmware, security property
 ## Workstreams and gates
 
 ### Gate 0 — Requirements and architecture baseline
+
+**Checkpoint:** Package v1 and BFTR framing are now defined in `docs/package-format-and-transport.md`; the Python host reference utility is in `software/host/`. ADR-003 is accepted as the prototype format baseline. Cross-platform test vectors and ESP32 interoperability remain open.
 
 **Outputs**
 - docs/requirements.md
@@ -79,6 +81,8 @@ This is a prototype engineering project. No circuit, firmware, security property
 
 ### Gate 2 — ESP32 boot-manager firmware
 
+**Checkpoint:** A fail-closed Arduino firmware scaffold exists at `firmware/esp32/bfim_esp32.ino`. It is not a complete receiver/programmer and has not been compiled or hardware-tested. Flash, protocol, cryptographic verification, ISP and result-reporting tasks remain open.
+
 **Outputs**
 - firmware/esp32_boot_manager/ buildable source project.
 - Reproducible build instructions and pinned dependencies.
@@ -104,6 +108,8 @@ This is a prototype engineering project. No circuit, firmware, security property
 - Target RESET is released only on an explicit success path.
 
 ### Gate 3 — PC host application
+
+**Checkpoint:** A Python host reference utility exists at `software/host/bfim_host.py`, with package creation, key generation, verification, inspection and BFTR upload commands. Unit tests are authored but have not yet been executed in this environment. Serial interoperability is pending the ESP32 receiver.
 
 **Outputs**
 - software/host_tool/ source package.
@@ -209,10 +215,10 @@ This is a prototype engineering project. No circuit, firmware, security property
 
 | Gate | Status |
 |---|---|
-| Gate 0 — Requirements and architecture | In progress |
+| Gate 0 — Requirements and architecture | Partially complete — package/protocol baseline defined; threat model and anti-rollback open |
 | Gate 1 — Hardware design | Not started |
-| Gate 2 — ESP32 firmware | Not started |
-| Gate 3 — Host application | Not started |
+| Gate 2 — ESP32 firmware | Scaffold committed; implementation and build unverified |
+| Gate 3 — Host application | Python reference utility committed; tests not yet run and serial interoperability pending |
 | Gate 4 — Security integration | Not started |
 | Gate 5 — Hardware validation | Not started |
 | Gate 6 — Product release | Not started |
