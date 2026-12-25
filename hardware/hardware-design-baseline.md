@@ -90,15 +90,37 @@ A candidate two-transistor interlock:
 
 This is a design concept, not a validated schematic. Verify transistor pinouts, saturation, leakage, reset rise/fall times, unpowered-domain behaviour and all power sequences. A supervisor or dedicated logic may be preferable after detailed review. Do not connect the target until the interlock has been reviewed and measured.
 
-## 6. Power architecture — not yet frozen
+## 6. Power architecture — preliminary, not wiring authorization
 
-- ESP32 DevKit is powered through its approved USB or regulated input.
-- W25Q32JV is powered from a clean 3.3 V rail within its datasheet operating range.
-- ATmega supply voltage is a design decision pending the selected clock/fuse configuration.
-- If target and ESP32 share 3.3 V, verify regulator peak current and brownout margin. Do not assume the DevKit 3V3 pin can supply every added load.
-- All logic grounds must be common.
-- The 5 V buzzer is a separate load and must be switched with an NPN transistor; never drive it directly from a GPIO.
-- Do not apply 5 V logic to W25Q32 pins or directly to ESP32 GPIOs.
+**User-confirmed available source:** regulated adapter marked 5 V DC, 1 A (nominal maximum output 5 W). Connector type, polarity, regulation quality and transient response have not yet been inspected.
+
+### Proposed domains
+
+| Domain | Loads | Preliminary implementation |
+|---|---|---|
+| +5V_INPUT | ESP32 DevKit 5V/VIN input (only via the board's documented input), buzzer positive supply if confirmed 5 V | One regulated 5 V input rail |
+| +3V3_ESP | ESP32-WROOM-32 through the DevKit's onboard regulator or approved 3.3 V supply | Keep within board design; allow Wi-Fi transient current |
+| +3V3_LOGIC | ATmega328P VCC/AVCC, W25Q32JV, OLED only if its module supports 3.3 V | Separate 3.3 V regulator from +5V_INPUT, rated at least 500 mA as a preliminary design target; verify actual load and thermal dissipation |
+| GND | All logic and driver returns | Common ground; route buzzer return so its switching current does not disturb MCU ground |
+
+The ATmega328P datasheet supports up to 8 MHz at 2.7–5.5 V, so 3.3 V with an 8 MHz clock is a valid candidate. The W25Q32JV IC supply range is 2.7–3.6 V. Espressif recommends a 3.3 V supply capable of at least 500 mA for an ESP32 design. The 3.3 V regulator for peripheral logic must not be confused with the DevKit's onboard ESP32 regulator.
+
+### 5 V / 1 A source assessment
+
+The adapter provides 5 W nominally. This is acceptable for initial staged bring-up if the buzzer is kept off and only one subsystem is added at a time, provided the adapter is genuine regulated 5 V and the board input is suitable. It is not yet approved as the final all-load supply: ESP32 Wi-Fi transmit peaks, the DevKit regulator losses, buzzer current and any peripheral regulator losses must be included in the measured power budget. A regulated 5 V / 2 A supply is the preferred procurement target for comfortable prototype margin, subject to the exact adapter and load measurements.
+
+### Electrical constraints
+
+- Do not power the same DevKit simultaneously from USB and its 5 V/VIN header unless the exact board's power-path isolation is verified; avoid back-feeding USB.
+- Do not connect an external 3.3 V regulator output to the DevKit 3V3 pin while the onboard regulator is active. Keep +3V3_LOGIC separate from +3V3_ESP; connect grounds and only the required 3.3 V logic signals.
+- Never connect +5V_INPUT to W25Q32 VCC or directly to ESP32 GPIO/flash signal pins.
+- The W25Q32 breakout header's VCC input may differ from the IC's VCC; inspect its regulator and level-shifter topology before deciding how it is powered.
+- OLED supply and I/O tolerance must be confirmed from its exact module. Do not assume every SSD1306 module is 3.3 V compatible.
+- Buzzer current and transistor drive must be calculated from the exact part marking/datasheet. Do not size the driver or claim the 1 A adapter is sufficient until measured.
+- Add local decoupling at each IC and bulk capacitance at regulator/load entry according to the final regulator datasheet and layout.
+- Verify adapter polarity, voltage under load and ripple before connecting the ESP32.
+
+**Status:** topology proposed; no regulator part number, wiring diagram or final current budget is approved yet. The exact adapter connector/polarity, OLED module rating and buzzer model/current remain to be confirmed.
 
 ## 7. Bring-up order
 
