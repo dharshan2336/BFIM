@@ -81,7 +81,7 @@ The receiver echoes the request sequence in ACK/NACK. The host retries a timed-o
 
 ### 3.2 Transaction rules
 
-- BEGIN is accepted only when no transfer is active; package length must be between 133 and 328? **Correction: the exact allowed maximum is 132 + 32768 = 32900 bytes.**
+- BEGIN is accepted only when no transfer is active; package length must be between 133 and 32900 bytes (132-byte header plus 1..32768 image bytes).
 - DATA offsets must be contiguous and within the declared package length. The receiver rejects gaps, overlaps with different bytes, out-of-range writes and data after completion.
 - FINISH is accepted only when exactly the declared number of package bytes have been received.
 - Transfer ACK means only that the frame was accepted/staged. It does not mean signature verification, ISP programming or target release succeeded.
