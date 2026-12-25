@@ -61,3 +61,8 @@ This repository currently contains design documentation and implementation plans
 ## License
 
 No license has been selected. All rights reserved by default until a license is explicitly added.
+
+
+## Project records
+
+- [BFIM completion record](docs/completion-record.md) — current completed work, gate status, blockers and evidence required for full prototype completion.
