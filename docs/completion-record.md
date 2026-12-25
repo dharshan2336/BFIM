@@ -34,7 +34,7 @@ The physical ISP target and external flash therefore cannot yet be brought up or
 | Target programming | ATmega ISP, followed by read-back comparison | Planned; hardware test blocked |
 | Anti-rollback | Protected monotonic version state required for a security claim | Blocking architecture decision |
 
-## 3. Work completed as design/documentation
+## 3. Work completed as design/documentation and initial software implementation
 
 The following repository artifacts exist and provide the current design baseline:
 
@@ -47,7 +47,15 @@ The following repository artifacts exist and provide the current design baseline
 | `docs/architecture-decisions.md` | Architecture decision records and open decisions documented |
 | `hardware/hardware-design-baseline.md` | Preliminary ESP32 pin map, target interface concept and bring-up sequence documented |
 | `hardware/w25q32-breakout-inspection.md` | Flash breakout inspection and safe identification checklist documented |
-| `firmware/README.md` | Firmware responsibilities and security rules documented |
+| `firmware/README.md` | Firmware responsibilities and security rules documented and aligned to package v1 |
+| `firmware/esp32/bfim_esp32.ino` | Fail-closed Arduino scaffold committed; not a complete receiver/programmer and not compiled |
+| `software/host/bfim_host.py` | Host reference implementation for P-256 key generation, package creation, package verification, inspection and BFTR upload |
+| `software/host/test_bfim_host.py` | Host unit tests authored; execution result not yet recorded |
+| `docs/package-format-and-transport.md` | Package v1 and BFTR framing specified; host/ESP32 interoperability pending |
+| `docs/threat-model.md` | Initial prototype threat model documented |
+| `docs/key-management.md` | Development key handling and production key open decisions documented |
+| `docs/update-state-machine.md` | Fail-closed update state machine specified |
+| `.github/workflows/host-tests.yml` | CI workflow added to run host unit tests on relevant pushes and pull requests |
 | `software/README.md` | Host software modules, dependencies and key-handling requirements documented |
 | `tests/README.md` | Planned verification cases and evidence requirements documented |
 
@@ -111,8 +119,8 @@ BFIM can be called a completed functional prototype only after all applicable it
 
 ## 8. Final assessment
 
-**What is complete:** project definition and a preliminary engineering/documentation baseline.
+**What is complete:** project definition, preliminary engineering/documentation baseline, package v1 and BFTR protocol specification, initial threat model/key-handling/state-machine documents, host reference utility, host unit-test suite, CI workflow and fail-closed ESP32 firmware scaffold.
 
-**What is not complete:** the physical design, firmware implementation, host application, security integration, hardware verification, PCB and release.
+**What is not complete:** final electrical design, complete ESP32 receiver/flash/crypto/ISP firmware, host-to-device interoperability, executed host tests/CI evidence, protected anti-rollback, hardware validation, PCB and release.
 
-**Current overall result:** **BFIM is at the design-baseline stage, not a finished or validated prototype.** The next practical work is to close Gate 0 decisions and review the hardware design while the two missing components are procured. Hardware-specific bring-up must wait for those parts.
+**Current overall result:** **BFIM is at the design-baseline plus initial host-software implementation stage, not a finished or validated prototype.** The next practical work is to close Gate 0 decisions and review the hardware design while the two missing components are procured. Hardware-specific bring-up must wait for those parts.
