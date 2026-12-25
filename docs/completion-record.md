@@ -50,7 +50,7 @@ The following repository artifacts exist and provide the current design baseline
 | `firmware/README.md` | Firmware responsibilities and security rules documented and aligned to package v1 |
 | `firmware/esp32/bfim_esp32.ino` | Fail-closed Arduino scaffold committed; not a complete receiver/programmer and not compiled |
 | `software/host/bfim_host.py` | Host reference implementation for P-256 key generation, package creation, package verification, inspection and BFTR upload |
-| `software/host/test_bfim_host.py` | Host unit tests authored; execution result not yet recorded |
+| `software/host/test_bfim_host.py` | Seven host unit tests executed successfully in GitHub Actions run #1 (2026-12-25; run ID 51712442520) |
 | `docs/package-format-and-transport.md` | Package v1 and BFTR framing specified; host/ESP32 interoperability pending |
 | `docs/threat-model.md` | Initial prototype threat model documented |
 | `docs/key-management.md` | Development key handling and production key open decisions documented |
@@ -68,7 +68,7 @@ The ESP32 GPIO proposal in the current hardware baseline uses GPIO17 for flash C
 | Gate 0 | Requirements and architecture | **Partially complete** | Draft requirements, initial threat model, key-management guidance, state machine, package v1 and BFTR framing exist. Cross-platform vectors, final threat review, protected anti-rollback and key provisioning remain open. |
 | Gate 1 | Hardware schematic and breadboard | **Not complete** | No final KiCad schematic, reviewed BOM, safe reset circuit measurement or validated power rails. |
 | Gate 2 | ESP32 boot-manager firmware | **Scaffold committed; implementation incomplete** | Fail-closed Arduino scaffold exists. Flash driver, BFTR receiver, cryptographic verifier, ISP programmer, read-back and reproducible build remain unimplemented/unverified. |
-| Gate 3 | PC host application | **Initial implementation committed** | Python utility and unit tests are committed. Test execution and ESP32 serial interoperability are not yet evidenced. |
+| Gate 3 | PC host application | **Host baseline implemented; CI tests pass** | Seven host unit tests passed in GitHub Actions run #1. ESP32 serial interoperability and device response semantics remain unverified. |
 | Gate 4 | Security integration | **Not complete** | Cryptographic choices are proposed; canonical signed format, threat model, protected rollback and provisioning remain unresolved. |
 | Gate 5 | Verification and validation | **Not started** | Test cases are planned; no pass results or hardware logs recorded. |
 | Gate 6 | PCB, enclosure and release | **Not started** | No reviewed PCB, fabrication package, enclosure validation or release candidate. |
@@ -121,6 +121,6 @@ BFIM can be called a completed functional prototype only after all applicable it
 
 **What is complete:** project definition, preliminary engineering/documentation baseline, package v1 and BFTR protocol specification, initial threat model/key-handling/state-machine documents, host reference utility, host unit-test suite, CI workflow and fail-closed ESP32 firmware scaffold.
 
-**What is not complete:** final electrical design, complete ESP32 receiver/flash/crypto/ISP firmware, host-to-device interoperability, executed host tests/CI evidence, protected anti-rollback, hardware validation, PCB and release.
+**What is not complete:** final electrical design, complete ESP32 receiver/flash/crypto/ISP firmware, host-to-device interoperability, protected anti-rollback, hardware validation, PCB and release.
 
 **Current overall result:** **BFIM is at the design-baseline plus initial host-software implementation stage, not a finished or validated prototype.** The next practical work is to close Gate 0 decisions and review the hardware design while the two missing components are procured. Hardware-specific bring-up must wait for those parts.
