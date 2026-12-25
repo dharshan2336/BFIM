@@ -1,6 +1,6 @@
 # Verification and Validation Plan
 
-**Status:** Host unit tests authored; execution/CI result not yet recorded. Hardware validation tests remain planned. No tests are claimed passed.
+**Status:** Seven host unit tests passed in GitHub Actions run #1 (2026-12-25, run ID 51712442520). Hardware validation tests remain planned; no hardware tests are claimed passed.
 
 | ID | Test | Expected result |
 |---|---|---|
@@ -27,7 +27,7 @@ python -m pip install -r requirements.txt
 python -m unittest -v
 ```
 
-The current host suite covers valid packages, image tampering, wrong signing key, target mismatch, minimum-version rejection, truncated package and oversized image. A GitHub Actions workflow runs this suite on relevant pushes and pull requests. Until a workflow run is observed as successful, the suite remains authored but unverified.
+The current host suite covers valid packages, image tampering, wrong signing key, target mismatch, minimum-version rejection, truncated package and oversized image. A GitHub Actions workflow runs this suite on relevant pushes and pull requests. Observed result: GitHub Actions run #1 completed successfully; the dependency-install and host-unit-test steps both succeeded.
 
 ## Evidence to record
 
