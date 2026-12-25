@@ -216,3 +216,14 @@ This is a prototype engineering project. No circuit, firmware, security property
 | Gate 4 — Security integration | Not started |
 | Gate 5 — Hardware validation | Not started |
 | Gate 6 — Product release | Not started |
+
+
+## Project checkpoint — 25 December 2026
+
+**Current status:** Design/documentation baseline established; project is not a completed or hardware-validated prototype.
+
+The user confirmed that all components are available except the ATmega328P-PU DIP-28 and W25Q32 32-Mbit / 4-MB SPI flash breakout, both not yet purchased. Gate 0 remains partially complete; Gate 1 through Gate 6 remain incomplete as detailed in [docs/completion-record.md](completion-record.md).
+
+The current hardware proposal is maintained in [hardware/hardware-design-baseline.md](../hardware/hardware-design-baseline.md). Do not wire from older GPIO tables in historical notes. Current proposed mapping excludes GPIO12, assigns W25Q32 CS to GPIO17 and buzzer control to GPIO16, and reserves GPIO35 as ISP MISO. This remains a proposed pin allocation, not a validated schematic.
+
+No firmware build, host utility, physical hardware test, cryptographic test vector, reset-interlock measurement, PCB validation or release is claimed as complete. Update each gate only when its exit criteria have recorded evidence.
