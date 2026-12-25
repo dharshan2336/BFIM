@@ -1,0 +1,130 @@
+# BFIM Hardware Design Baseline — ESP32-WROOM-32
+
+**Revision:** 0.1 — preliminary engineering baseline  
+**Date:** 25 December 2026  
+**Status:** Proposed pin allocation; not a wiring authorization until exact modules and reset circuit are checked.
+
+## 1. Confirmed controller
+
+- Controller board: ESP32 DevKit V1 carrying ESP32-WROOM-32.
+- Target: ATmega328P-PU DIP-28.
+- External package storage: Winbond W25Q32JV, 32-Mbit SPI NOR.
+- UI: SSD1306 128×64 I²C OLED, status LEDs, push-button and active buzzer.
+
+GPIO6–GPIO11 are reserved for module flash and must not be used. GPIO34–GPIO39 are input-only; GPIO35 is suitable for ISP MISO. The classic ESP32 strapping pins include GPIO0, GPIO2, GPIO5, GPIO12 and GPIO15; avoid using these for signals that may impose an unintended level during reset.
+
+## 2. Revised GPIO allocation
+
+This allocation avoids GPIO12 and avoids using strap pins for the newly assigned W25Q32 chip-select and buzzer. Confirm the exact DevKit board exposes these pins before wiring.
+
+| ESP32 GPIO | Function | Connection |
+|---|---|---|
+| GPIO18 | SPI SCK | W25Q32 pin 6 CLK |
+| GPIO19 | SPI MISO | W25Q32 pin 2 DO |
+| GPIO23 | SPI MOSI | W25Q32 pin 5 DI |
+| GPIO17 | SPI chip select | W25Q32 pin 1 /CS |
+| GPIO21 | I²C SDA | SSD1306 SDA |
+| GPIO22 | I²C SCL | SSD1306 SCL |
+| GPIO13 | ISP MOSI | ATmega328P pin 17 PB3/MOSI |
+| GPIO35 | ISP MISO | ATmega328P pin 18 PB4/MISO |
+| GPIO14 | ISP SCK | ATmega328P pin 19 PB5/SCK |
+| GPIO4 | Reset interlock release control | Q2 base driver through resistor; HIGH requests target release |
+| GPIO25 | Power LED | LED with series resistor |
+| GPIO26 | Verify LED | LED with series resistor |
+| GPIO27 | Program LED | LED with series resistor |
+| GPIO33 | Error LED | LED with series resistor |
+| GPIO16 | Buzzer control | NPN low-side driver through base resistor |
+| GPIO32 | Verify button | Normally-open switch to GND; active-low input |
+
+Unused GPIOs remain unconnected in this baseline. Do not use GPIO6–GPIO11. GPIO34/35/36/39 are input-only; GPIO35 is used only as ISP MISO.
+
+## 3. W25Q32JV — 8-pin package connection
+
+This table applies to the common 8-pin package only. Verify the marking and package datasheet before connecting; W25Q32 variants and packages may have different pin arrangements.
+
+| W25Q32JV pin | Signal | Connection |
+|---|---|---|
+| 1 | /CS | ESP32 GPIO17; 10 kΩ pull-up to 3.3 V |
+| 2 | DO / IO1 | ESP32 GPIO19 |
+| 3 | /WP / IO2 | 10 kΩ pull-up to 3.3 V |
+| 4 | GND | Common ground |
+| 5 | DI / IO0 | ESP32 GPIO23 |
+| 6 | CLK | ESP32 GPIO18 |
+| 7 | /HOLD / IO3 | 10 kΩ pull-up to 3.3 V |
+| 8 | VCC | Regulated 3.3 V; 100 nF ceramic decoupling close to IC |
+
+Use standard SPI mode and begin at a conservative clock rate during bring-up. Check the exact W25Q32JV datasheet for the selected speed grade and voltage range.
+
+## 4. ATmega328P-PU — DIP-28 target connections
+
+| DIP pin | Signal | Connection |
+|---|---|---|
+| 1 | RESET | Q1 open-collector reset clamp; 10 kΩ pull-up to target VCC |
+| 7 | VCC | Target regulated supply |
+| 8 | GND | Common ground |
+| 17 | PB3 / MOSI | ESP32 GPIO13 |
+| 18 | PB4 / MISO | ESP32 GPIO35 |
+| 19 | PB5 / SCK | ESP32 GPIO14 |
+| 20 | AVCC | Target regulated supply |
+| 21 | AREF | 100 nF to GND when using internal reference; confirm final analog design |
+| 22 | GND | Common ground |
+
+Place 100 nF decoupling capacitors close to pins 7 and 20. Join AVCC to the supply even if the ADC is not used. The target voltage and clock/fuse configuration must be selected together. For a conservative initial prototype, evaluate 3.3 V operation with the internal oscillator and a suitably slow ISP SCK; verify the exact datasheet speed-grade limits and the actual fuse state before programming. Never assume the chip is still at factory fuse settings.
+
+## 5. Hardware-default reset interlock concept
+
+**Required behaviour:** target RESET must be asserted when the ESP32 is unpowered, held in reset, booting, or has not explicitly authorized release.
+
+A candidate two-transistor interlock:
+
+- Q1: NPN clamp transistor; collector to ATmega RESET, emitter to GND.
+- R1: 10 kΩ from Q1 base to target VCC. This biases Q1 ON by default and clamps target RESET low.
+- R2: 10 kΩ from target RESET to target VCC.
+- Q2: NPN control transistor; emitter to GND, collector to Q1 base.
+- R3: 4.7 kΩ from ESP32 GPIO4 to Q2 base.
+- R4: 100 kΩ from Q2 base to GND.
+- ESP32 GPIO4 LOW or high-impedance: Q2 OFF, Q1 ON, target held in reset.
+- ESP32 GPIO4 HIGH: Q2 ON, Q1 base pulled low, Q1 OFF, target RESET rises through R2.
+
+This is a design concept, not a validated schematic. Verify transistor pinouts, saturation, leakage, reset rise/fall times, unpowered-domain behaviour and all power sequences. A supervisor or dedicated logic may be preferable after detailed review. Do not connect the target until the interlock has been reviewed and measured.
+
+## 6. Power architecture — not yet frozen
+
+- ESP32 DevKit is powered through its approved USB or regulated input.
+- W25Q32JV is powered from a clean 3.3 V rail within its datasheet operating range.
+- ATmega supply voltage is a design decision pending the selected clock/fuse configuration.
+- If target and ESP32 share 3.3 V, verify regulator peak current and brownout margin. Do not assume the DevKit 3V3 pin can supply every added load.
+- All logic grounds must be common.
+- The 5 V buzzer is a separate load and must be switched with an NPN transistor; never drive it directly from a GPIO.
+- Do not apply 5 V logic to W25Q32 pins or directly to ESP32 GPIOs.
+
+## 7. Bring-up order
+
+1. Inspect board/module markings and confirm pin labels.
+2. Power the ESP32 alone and verify stable 3.3 V.
+3. Assemble and measure the reset interlock separately before attaching the ATmega.
+4. Verify default target RESET is low with ESP32 unpowered and during ESP32 reset/boot.
+5. Verify GPIO4 release control works only after firmware authorization.
+6. Connect ATmega supply and verify voltage at VCC and AVCC.
+7. Read ATmega device signature using ISP at a conservative SCK.
+8. Add W25Q32 and verify JEDEC ID, read, erase, write and read-back.
+9. Add OLED, LEDs, button and buzzer after core power/reset interfaces are stable.
+
+## 8. Blocking confirmations before final schematic
+
+- Is W25Q32JV a bare 8-pin IC or a breakout module?
+- What is the exact marking on the ATmega328P-PU package?
+- Is the ATmega new/blank or previously programmed?
+- Does the OLED module accept 3.3 V supply and logic?
+- What is the exact active buzzer part/voltage/current?
+- Which transistor package and manufacturer are available for Q1/Q2?
+
+## 9. References
+
+- ESP32-WROOM-32 datasheet: https://documentation.espressif.com/esp32-wroom-32_datasheet_en.pdf
+- Espressif GPIO FAQ: https://documentation.espressif.com/projects/esp-faq/en/latest/software-framework/peripherals/gpio.html
+- Microchip ATmega328P: https://www.microchip.com/en-us/product/ATmega328P
+- Winbond W25Q32JV datasheet: https://devzone.nordicsemi.com/cfs-file/__key/support-attachments/beef5d1b77644c448dabff31668f3a47-0c4c655c5804440494198f0e003d1611/5810.W25Q32JV-RevI-05042021-Plus.pdf
+
+---
+**Engineering status:** GPIO assignment is a proposed baseline. No circuit has yet been electrically validated. Do not apply power to an assembled circuit solely from this document.
