@@ -130,3 +130,17 @@ This is a design concept, not a validated schematic. Verify transistor pinouts, 
 
 ---
 **Engineering status:** GPIO assignment is a proposed baseline. No circuit has yet been electrically validated. Do not apply power to an assembled circuit solely from this document.
+
+
+## 10. Component procurement status — 25 December 2026
+
+**User-confirmed status:** All other BFIM components are already available. Only the following two components remain unpurchased:
+
+| Component | Required specification | Procurement status | Design handling |
+|---|---|---|---|
+| Target MCU | ATmega328P-PU, DIP-28 | Not purchased | Keep target interface provisional; confirm exact package marking and fuse/clock state after receipt. |
+| External SPI flash | W25Q32, 32-Mbit / 4 MB breakout module | Not purchased | Keep SPI signal mapping provisional; confirm board header order, VCC input, regulator, level shifting and pull-ups after receipt. |
+
+Do not substitute an ATmega328PB, Arduino board or a different flash density without revising the design. Do not finalize target power/clock compatibility or flash breakout wiring solely from the component names. The user has confirmed the remaining components are available, but their exact module markings and electrical specifications still need review before final schematic approval.
+
+**Next design work can proceed without these purchases:** power-domain calculations, reset-interlock design review, peripheral interface review, package-format specification and host/ESP32 software architecture. Physical target programming and external-flash validation remain blocked until the two components are obtained.
