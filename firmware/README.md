@@ -39,10 +39,10 @@ A minimum version stored only in rewritable external SPI flash is not a strong a
 
 On invalid package, invalid signature, version rejection, storage error, ISP failure, read-back mismatch or internal error, keep target RESET asserted. The reset circuit must also default to asserted if the ESP32 is unpowered or held in reset.
 
-## Proposed memory layout
+## W25Q32 staging layout
 
-- Manifest: 0x000000
-- Firmware image: 0x001000
-- Proposed target image maximum: 32 KB
+Store package v1 contiguously from W25Q32 offset 0x000000: 68-byte unsigned header, 64-byte raw signature, then image bytes. Exact package length is 132 + image length; maximum package size is 32900 bytes at the provisional 32768-byte image limit.
+
+The 32768-byte image limit assumes direct ISP programming of the full ATmega328P flash. Confirm the final application/bootloader memory map and fuse configuration before release.
 
 The package v1 and BFTR serial framing are specified in [docs/package-format-and-transport.md](../docs/package-format-and-transport.md). ESP32 parsing/transport implementation remains outstanding.
