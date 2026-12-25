@@ -40,6 +40,7 @@ The project is being developed through gated milestones. Requirements, schematic
 ## Repository structure
 
 - [Technical specification](docs/BFIM-Technical-Documentation.md)
+- [Hardware design baseline — ESP32-WROOM-32](hardware/hardware-design-baseline.md)
 - [Hardware design notes](hardware/README.md)
 - [Firmware security architecture](firmware/README.md)
 - [Host software plan](software/README.md)
