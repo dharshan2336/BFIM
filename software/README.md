@@ -1,39 +1,61 @@
 # Host Software and Toolchain
 
-**Status:** Initial Python host utility implemented; device interoperability and test execution pending.
+**Status:** Initial Python host reference utility implemented; seven host unit tests passed in GitHub Actions run #1. ESP32 interoperability remains pending.
+
+## Implemented host utility
+
+The implementation is in [software/host/](host/):
+
+- ECDSA P-256 development key generation.
+- BFIM package v1 creation and inspection.
+- Package signature and digest verification.
+- BFTR serial framing and upload with sequence/ACK handling.
+- Seven host unit tests covering valid package, tampering, wrong key, wrong target, version-floor rejection, truncated package and oversized image.
+
+See [host utility guide](host/README.md) for installation and commands.
 
 ## Required tools
 
-- Python 3
-- `cryptography` Python package for key handling and ECDSA signing
-- `pyserial` Python package for USB serial transfer
-- AVR-GCC for compiling ATmega328P firmware
-- AVRDUDE for AVR device operations where required
-- Visual Studio Code (optional editor)
+- Python 3.
+- `cryptography` for ECDSA P-256 and package cryptography.
+- `pyserial` for USB serial communication.
+- AVR-GCC for compiling target firmware.
+- AVRDUDE for target inspection/programming where required.
+- VS Code is optional.
 
-Install Python dependencies:
+Install dependencies from this directory:
 
 ```bash
-python -m pip install cryptography pyserial
+python -m pip install -r host/requirements.txt
 ```
 
-## Planned host utility modules
+Or use the host package instructions in [host/README.md](host/README.md).
 
-- `build/`: invokes or documents the AVR build process.
-- `package/`: validates input binary and builds deterministic manifest + image package.
-- `signing/`: creates signatures using the developer's private key.
-- `transport/`: serial framing, transfer, timeout and retry handling.
-- `cli/`: command-line interface and human-readable status.
+## Host responsibilities
 
-Implemented reference utility: [software/host/bfim_host.py](host/bfim_host.py). The CLI supports key generation, package creation, inspection, signature verification and BFTR serial upload. See [host usage](host/README.md).
+1. Accept and validate a target firmware binary.
+2. Enforce the configured image-size ceiling.
+3. Build the exact BFIM package v1 byte layout.
+4. Sign the canonical package bytes using the host private key.
+5. Verify and inspect packages before transfer.
+6. Transfer BFTR frames with bounded payloads, sequence handling and retries.
+7. Report transport acknowledgements separately from device verification/programming results.
 
-## Key management
+## Security rules
 
-- Generate and retain the ECDSA P-256 private key on the host in protected storage.
-- Embed only the matching public key in the ESP32 verifier.
-- Never commit private keys, passwords, tokens or signing secrets.
-- Consider a separate test key for development and a controlled production-key provisioning process.
+- Keep private signing keys outside source control.
+- Never embed the private key in ESP32 firmware.
+- Provision only the trusted public key to the verifier.
+- Use separate development and production keys.
+- Host-side minimum-version checks are not secure anti-rollback.
+- Never interpret frame ACK as package acceptance or update success.
 
-## Package format baseline
+## Pending work
 
-Package v1 is defined in [docs/package-format-and-transport.md](../docs/package-format-and-transport.md). It uses a fixed 68-byte unsigned header, 64-byte raw ECDSA P-256 signature and image bytes. BFTR serial framing is also specified there. ESP32 interoperability tests remain pending.
+- Add cross-platform test vectors and protocol conformance tests.
+- Add host/ESP32 serial interoperability tests when receiver firmware exists.
+- Define device result/status response semantics.
+- Improve port discovery, timeout diagnostics and exportable operation logs.
+- Pin toolchain and dependency versions after reproducible integration tests.
+
+The successful CI run proves only the host unit-test suite, not device interoperability or hardware security.
