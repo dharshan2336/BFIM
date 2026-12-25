@@ -1,0 +1,25 @@
+name: BFIM host tests
+
+on:
+  push:
+    paths:
+      - "software/host/**"
+      - ".github/workflows/host-tests.yml"
+  pull_request:
+    paths:
+      - "software/host/**"
+      - ".github/workflows/host-tests.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install host dependencies
+        run: python -m pip install -r software/host/requirements.txt
+      - name: Run host unit tests
+        working-directory: software/host
+        run: python -m unittest -v
