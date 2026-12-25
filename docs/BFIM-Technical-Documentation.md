@@ -72,11 +72,14 @@ GPIO35 is input-only and is suitable for ISP MISO, not output signals. Confirm t
 
 ### Supply and grounding
 
-- ESP32 logic, W25Q32 and ATmega328P are intended to use 3.3 V.
-- Tie logic grounds together.
-- Do not apply 5 V to W25Q32 VCC or ATmega VCC / AVCC.
-- The 5 V buzzer is a separate load switched through the 2N2222.
-- Design a stable 3.3 V rail with sufficient transient current for the ESP32 and peripherals.
+- User has a 5 V, 1 A (5 W nominal) adapter. Treat as a staged bring-up source, not yet as the final all-load supply.
+- Proposed domains: +5V_INPUT for the DevKit's documented 5 V input and a confirmed 5 V buzzer; +3V3_LOGIC from a separate regulator for ATmega328P, W25Q32JV and only a verified 3.3 V OLED module.
+- Keep +3V3_LOGIC separate from the DevKit's onboard +3V3_ESP rail; share ground and connect compatible 3.3 V signals only. Do not tie two regulator outputs together.
+- The ATmega328P at 3.3 V / 8 MHz is within the datasheet speed-grade envelope; confirm fuses and clock source before programming. W25Q32JV IC supply is 2.7–3.6 V.
+- Espressif recommends a 3.3 V supply capable of at least 500 mA for ESP32 design. Do not assume the DevKit 3V3 pin can supply every peripheral.
+- Do not apply 5 V to W25Q32 VCC or ESP32 GPIOs. Inspect the flash breakout and OLED module before choosing their supply connections.
+- A 5 V / 2 A regulated adapter is the preferred final prototype supply for margin, but confirm actual buzzer current and measured load before freezing the budget.
+- Avoid simultaneous USB and external 5 V powering unless the exact DevKit power-path isolation is verified.
 
 ### W25Q32JV connections
 
