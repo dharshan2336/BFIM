@@ -45,6 +45,9 @@ The project is being developed through gated milestones. Requirements, schematic
 - [Firmware security architecture](firmware/README.md)
 - [Host software plan](software/README.md)
 - [Verification plan](tests/README.md)
+- [Package format and serial protocol](docs/package-format-and-transport.md)
+- [Host utility source and usage](software/host/README.md)
+- [ESP32 firmware scaffold](firmware/esp32/bfim_esp32.ino)
 
 ## Important electrical constraints
 
