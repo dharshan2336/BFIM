@@ -92,7 +92,7 @@ This is a design concept, not a validated schematic. Verify transistor pinouts, 
 
 ## 6. Power architecture — preliminary, not wiring authorization
 
-**User-confirmed available source:** regulated adapter marked 5 V DC, 1 A (nominal maximum output 5 W). Connector type, polarity, regulation quality and transient response have not yet been inspected.
+**User-confirmed available source:** regulated adapter marked 5 V DC, 1 A (nominal maximum output 5 W). The adapter has a barrel connector. The user intends to cut the connector cable and solder male header pins. Polarity, conductor identity, regulation quality and transient response have not yet been measured. Keep the adapter unplugged from mains while cutting/soldering; do not infer polarity from wire colours; insulate each joint separately and label only after measurement.
 
 ### Proposed domains
 
