@@ -65,10 +65,10 @@ The ESP32 GPIO proposal in the current hardware baseline uses GPIO17 for flash C
 
 | Gate | Work package | Status | Evidence / exit condition |
 |---|---|---|---|
-| Gate 0 | Requirements and architecture | **Partially complete** | Draft documents exist. Threat model, package format, serial protocol, anti-rollback and key provisioning remain open. |
+| Gate 0 | Requirements and architecture | **Partially complete** | Draft requirements, initial threat model, key-management guidance, state machine, package v1 and BFTR framing exist. Cross-platform vectors, final threat review, protected anti-rollback and key provisioning remain open. |
 | Gate 1 | Hardware schematic and breadboard | **Not complete** | No final KiCad schematic, reviewed BOM, safe reset circuit measurement or validated power rails. |
-| Gate 2 | ESP32 boot-manager firmware | **Not started** | No reproducible firmware build or hardware-backed functional tests recorded. |
-| Gate 3 | PC host application | **Not started** | No implemented package/signing/serial-transfer utility recorded. |
+| Gate 2 | ESP32 boot-manager firmware | **Scaffold committed; implementation incomplete** | Fail-closed Arduino scaffold exists. Flash driver, BFTR receiver, cryptographic verifier, ISP programmer, read-back and reproducible build remain unimplemented/unverified. |
+| Gate 3 | PC host application | **Initial implementation committed** | Python utility and unit tests are committed. Test execution and ESP32 serial interoperability are not yet evidenced. |
 | Gate 4 | Security integration | **Not complete** | Cryptographic choices are proposed; canonical signed format, threat model, protected rollback and provisioning remain unresolved. |
 | Gate 5 | Verification and validation | **Not started** | Test cases are planned; no pass results or hardware logs recorded. |
 | Gate 6 | PCB, enclosure and release | **Not started** | No reviewed PCB, fabrication package, enclosure validation or release candidate. |
