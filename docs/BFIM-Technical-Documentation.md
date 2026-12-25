@@ -240,3 +240,29 @@ A prototype demonstration requires evidence that it accepts valid signed package
 
 ---
 Prepared from project discussions dated 25 December 2026. All proposed values and connections require review against manufacturer datasheets and a final schematic before assembly.
+
+
+## 16. Engineering diagrams
+
+The repository contains original, version-controlled SVG engineering visuals:
+
+![System architecture](images/bfim-system-architecture.svg)
+
+![Firmware update sequence](images/bfim-update-sequence.svg)
+
+![Hardware interface map](images/bfim-hardware-interfaces.svg)
+
+![Preliminary power domains](images/bfim-power-domains.svg)
+
+These are explanatory diagrams, not a tested circuit or wiring authorization. See [the visual asset index](images/README.md). Replace or supplement them with reviewed KiCad exports and actual prototype photographs after those artifacts exist.
+
+## 17. Current implementation and evidence status — 25 December 2026
+
+- The Python host reference utility implements P-256 development key generation, BFIM package creation/inspection/verification and BFTR serial upload.
+- Seven host unit tests passed in GitHub Actions run #1 (run ID 51712442520). This proves host-side tests only.
+- The ESP32 Arduino sketch remains a fail-closed scaffold; it has not been established as a complete receiver, flash driver, cryptographic verifier or ISP programmer.
+- ATmega328P-PU and W25Q32 breakout remain unpurchased.
+- User-reported supply is a 5 V DC, 1 A adapter with a barrel connector. The user intends to cut the connector and solder male header pins. Polarity and cable conductor identification must be measured before use; keep the adapter unplugged while cutting/soldering and insulate joints separately.
+- The hardware GPIO map, reset interlock and power-domain design remain preliminary and unvalidated.
+
+For assembly staging, see [bring-up and assembly plan](bring-up-and-assembly-plan.md). Use the [test report template](test-report-template.md) for evidence and the [prototype release checklist](release-checklist.md) before declaring a demonstration release.
