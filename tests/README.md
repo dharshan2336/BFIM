@@ -1,6 +1,6 @@
 # Verification and Validation Plan
 
-**Status:** Planned tests. No results are claimed yet.
+**Status:** Host unit tests authored; execution/CI result not yet recorded. Hardware validation tests remain planned. No tests are claimed passed.
 
 | ID | Test | Expected result |
 |---|---|---|
@@ -17,6 +17,17 @@
 | T11 | Target read-back mismatch | Target remains in reset |
 | T12 | ESP32 reset or power loss during update | Target reset interlock remains safe |
 | T13 | Successful programming and read-back | Target RESET released only after comparison succeeds |
+
+## Host unit tests
+
+Run from `software/host/`:
+
+```bash
+python -m pip install -r requirements.txt
+python -m unittest -v
+```
+
+The current host suite covers valid packages, image tampering, wrong signing key, target mismatch, minimum-version rejection, truncated package and oversized image. A GitHub Actions workflow runs this suite on relevant pushes and pull requests. Until a workflow run is observed as successful, the suite remains authored but unverified.
 
 ## Evidence to record
 
