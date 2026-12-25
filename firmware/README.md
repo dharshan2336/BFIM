@@ -28,7 +28,7 @@
 - SHA-256 provides the digest of the precisely specified signed content.
 - ECDSA P-256 signature verification authenticates the package relative to the trusted public key.
 - The private key must remain on the host in protected storage. Never embed it in ESP32 firmware or commit it to this repository.
-- Define canonical manifest serialization, field widths, byte order, signed fields, signature encoding and digest coverage before implementation.
+- Implement package v1 exactly as defined in [docs/package-format-and-transport.md](../docs/package-format-and-transport.md): 68-byte unsigned header, 64-byte raw r||s signature, then image; sign unsigned_header || image.
 - Reject malformed, truncated, oversized and out-of-range packages before using their fields or writing flash.
 
 ## Anti-rollback
@@ -45,4 +45,4 @@ On invalid package, invalid signature, version rejection, storage error, ISP fai
 - Firmware image: 0x001000
 - Proposed target image maximum: 32 KB
 
-The exact manifest and package format are open design decisions.
+The package v1 and BFTR serial framing are specified in [docs/package-format-and-transport.md](../docs/package-format-and-transport.md). ESP32 parsing/transport implementation remains outstanding.
