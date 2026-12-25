@@ -46,6 +46,9 @@ The project is being developed through gated milestones. Requirements, schematic
 - [Host software plan](software/README.md)
 - [Verification plan](tests/README.md)
 - [Package format and serial protocol](docs/package-format-and-transport.md)
+- [Threat model](docs/threat-model.md)
+- [Signing key management](docs/key-management.md)
+- [Update state machine](docs/update-state-machine.md)
 - [Host utility source and usage](software/host/README.md)
 - [ESP32 firmware scaffold](firmware/esp32/bfim_esp32.ino)
 
