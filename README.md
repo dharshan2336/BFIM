@@ -29,6 +29,14 @@ BFIM is designed to receive firmware from a PC, validate its integrity and authe
 
 **Security note:** CRC-32 is not authentication. The signature provides authenticity. Keep the signing private key on the host; embed only the public key in the ESP32. A rollback counter stored only in rewritable external SPI flash is not a strong anti-rollback mechanism.
 
+## Development roadmap
+
+- [Master development plan](docs/development-plan.md)
+- [System requirements](docs/requirements.md)
+- [Architecture decision records](docs/architecture-decisions.md)
+
+The project is being developed through gated milestones. Requirements, schematic, firmware, host software and security tests must be reviewed and evidenced before a prototype release.
+
 ## Repository structure
 
 - [Technical specification](docs/BFIM-Technical-Documentation.md)
