@@ -37,19 +37,21 @@ Separates accidental error detection, cryptographic digesting and signer authent
 **Consequences**
 The exact signature input, canonical serialization, signature encoding, public-key format and key provisioning procedure must be specified before implementation. Do not sign ambiguous JSON or ad-hoc concatenations.
 
-## ADR-003 — Package and transport protocol must be frozen before implementation
+## ADR-003 — BFIM package v1 and BFTR serial framing
 
-**Status:** Open  
+**Status:** Accepted as prototype implementation baseline; ESP32 interoperability pending  
 **Date:** 25 December 2026
 
-**Decision required**
-Select a deterministic manifest format, byte order, field sizes, signed bytes, serial frame structure, retransmission policy and maximum image size.
+**Decision**
+Adopt the fixed-layout package and BFTR framing defined in [docs/package-format-and-transport.md](package-format-and-transport.md). Package v1 uses a 68-byte unsigned header, 64-byte raw ECDSA P-256 signature (r||s), and image bytes. Signature input is unsigned_header || image. Integer fields are little-endian; signature scalars are 32-byte big-endian. The default target ID is ATMEGA328P and the image limit is 32768 bytes.
 
-**Candidate direction**
-A bounded fixed-layout binary manifest is preferred for a small MCU parser, with explicit magic, format version, target identifier, firmware version, image length, SHA-256 digest, CRC-32 and fixed-length raw ECDSA signature. Exact layout is not yet approved.
+BFTR uses a 4-byte magic, type, uint16 sequence, uint16 payload length, payload and CRC-32. DATA payloads carry a uint32 offset and up to 512 image/package bytes. Retries reuse the same sequence and frame bytes.
 
-**Exit criteria**
-Publish binary test vectors and ensure the Python host and ESP32 parser produce identical results.
+**Rationale**
+A bounded binary parser and explicit signature coverage avoid ambiguous serialization and simplify cross-platform implementation.
+
+**Consequences**
+The Python host reference implementation is committed under software/host. The ESP32 receiver must implement this exact format. The signature is ECDSA-SHA256 over the 68-byte unsigned header concatenated with the complete image. Version enforcement remains non-secure until protected monotonic state is designed. Host/ESP32 interoperability test vectors are still required.
 
 ## ADR-004 — Anti-rollback storage
 
