@@ -45,14 +45,14 @@ The Bootloader and Firmware Integrity Manager (BFIM) is a hardware security gate
 
 ## 5. Proposed ESP32 GPIO map
 
-These are proposed assignments and must be validated against the exact DevKit V1 board, module pinout and boot-strapping requirements.
+These are proposed assignments and must be validated against the exact DevKit V1 board, module pinout and boot-strapping requirements. Use the current map below; older GPIO5/GPIO12 assignments are obsolete.
 
 | ESP32 GPIO | Signal | Destination |
 |---|---|---|
 | GPIO18 | SPI SCK | W25Q32 pin 6 CLK |
 | GPIO19 | SPI MISO | W25Q32 pin 2 DO |
 | GPIO23 | SPI MOSI | W25Q32 pin 5 DI |
-| GPIO5 | SPI CS | W25Q32 pin 1 /CS |
+| GPIO17 | SPI CS | W25Q32 breakout CS |
 | GPIO21 | I²C SDA | SSD1306 SDA |
 | GPIO22 | I²C SCL | SSD1306 SCL |
 | GPIO13 | ISP MOSI | ATmega pin 17 PB3/MOSI |
@@ -63,7 +63,7 @@ These are proposed assignments and must be validated against the exact DevKit V1
 | GPIO26 | Verify LED | LED + 330 Ω series resistor |
 | GPIO33 | Program LED | LED + 330 Ω series resistor |
 | GPIO27 | Error LED | LED + 330 Ω series resistor |
-| GPIO12 | Buzzer driver | 1 kΩ base resistor to 2N2222 |
+| GPIO16 | Buzzer driver | NPN low-side driver through base resistor |
 | GPIO32 | Verify button | Normally-open switch to GND; active-low input |
 
 GPIO35 is input-only and is suitable for ISP MISO, not output signals. Confirm that all selected GPIOs are exposed and safe for the board boot mode.
@@ -82,7 +82,7 @@ GPIO35 is input-only and is suitable for ISP MISO, not output signals. Confirm t
 
 | Pin | Signal | Proposed connection |
 |---:|---|---|
-| 1 | /CS | GPIO5; 10 kΩ pull-up to 3.3 V |
+| 1 | /CS | GPIO17; pull-up only if not already fitted on the breakout |
 | 2 | DO | GPIO19 |
 | 3 | /WP | 10 kΩ pull-up to 3.3 V |
 | 4 | GND | Common GND |
@@ -113,25 +113,20 @@ Place 100 nF decoupling close to VCC and AVCC. Confirm fuse / clock configuratio
 - OLED VCC to 3.3 V, GND to common GND, SDA to GPIO21, SCL to GPIO22.
 - Each LED needs its own 330 Ω series resistor.
 - Button: GPIO32 to normally-open button to GND; enable internal pull-up or provide a documented external pull-up.
-- Buzzer: positive to 5 V; negative to 2N2222 collector; emitter to GND; GPIO12 to base through 1 kΩ. Verify transistor pinout for the exact manufacturer and package.
+- Buzzer: positive to 5 V; negative to 2N2222 collector; emitter to GND; GPIO16 to base through the verified base resistor. Verify transistor pinout for the exact manufacturer and package.
 
 ## 7. Package and memory layout
 
-Proposed draft layout:
+Package v1 is stored as one contiguous byte stream beginning at W25Q32 address 0x000000: 68-byte unsigned header, 64-byte raw ECDSA P-256 signature, then image bytes. The package length is exactly 132 + image_length. The maximum image length is provisionally 32768 bytes, so the maximum package occupies 32900 bytes. See [package format and transport specification](package-format-and-transport.md).
 
-| Region | Address | Purpose |
-|---|---:|---|
-| Manifest | 0x000000 | Package metadata, version, image length, digest and signature |
-| Firmware image | 0x001000 | ATmega application binary |
-
-The proposed maximum target image is 32 KB. This is a target application limit, not the capacity of the 4 MB W25Q32. The exact manifest schema, field widths, byte order, signature serialization, cryptographic coverage, erase-sector behavior and bounds checks must be specified before implementation.
+The 32768-byte image limit assumes direct ISP programming of the full ATmega328P flash. Confirm the actual bootloader reservation, fuse settings and application memory map before release; reduce the limit if any flash region is reserved.
 
 ## 8. Security model
 
 - **CRC-32:** detects common accidental corruption; it does not authenticate firmware.
 - **SHA-256:** computes a cryptographic digest over the defined signed content.
 - **ECDSA P-256:** verifies that the package was signed by the holder of the trusted private key.
-- **Anti-rollback:** rejects versions below the protected minimum accepted version.
+- **Version policy:** checks a firmware version against a minimum. This is not secure anti-rollback until the minimum is stored in protected monotonic state; rewritable W25Q32 storage alone is insufficient.
 - **Fail-closed reset interlock:** target remains in reset on package, verification, programming or read-back failure.
 
 The private signing key must remain on the host PC in protected storage. Only the public key should be embedded in the ESP32. For robust anti-rollback, do not rely solely on a version counter in rewritable external SPI flash; use protected monotonic storage or an equivalent trusted mechanism.
