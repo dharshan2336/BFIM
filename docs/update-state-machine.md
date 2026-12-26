@@ -18,17 +18,17 @@
 
 ## Transition rules
 
-- Boot -> SAFE_RESET. Do not depend on application code to create the hardware safe state.
-- SAFE_RESET -> IDLE only after hardware/peripheral initialization succeeds; target remains reset.
-- IDLE -> RECEIVING only on a valid BEGIN request.
-- RECEIVING -> STAGED only when all declared bytes arrive in order and the transaction is complete.
-- STAGED -> VALIDATING only after a complete package has been re-read from staging storage.
-- VALIDATING -> PROGRAMMING only if all structural and cryptographic checks pass and version policy is supported.
+- Boot -> SAFE_RESET. The hardware safe state must not depend on application code.
+- SAFE_RESET -> IDLE only after hardware/peripheral initialization succeeds. The target stays in reset.
+- IDLE -> RECEIVING only after a valid BEGIN request.
+- RECEIVING -> STAGED only after all declared bytes arrive in order and the transaction is complete.
+- STAGED -> VALIDATING only after the complete package has been read back from staging storage.
+- VALIDATING -> PROGRAMMING only if all structural and cryptographic checks pass and the version policy is supported.
 - PROGRAMMING -> READBACK only if all ISP writes report success.
 - READBACK -> COMPLETE only if every programmed byte matches the approved image.
-- Any unexpected frame, timeout, storage fault, signature failure, ISP error, mismatch, watchdog reset or internal error -> ERROR or SAFE_RESET with target held reset.
+- Any unexpected frame, timeout, storage fault, signature failure, ISP error, mismatch, watchdog reset or internal error -> ERROR or SAFE_RESET with the target held in reset.
 - No error handler may release RESET.
-- After power loss, restart at SAFE_RESET. Never infer that a previously staged package was already authenticated.
+- After power loss, restart at SAFE_RESET. Do not assume that a previously staged package has already been authenticated.
 
 ## User-visible result semantics
 
@@ -37,4 +37,4 @@
 - Update success: target was programmed and read-back matched.
 - Target released: only after update success and hardware interlock authorization.
 
-These statuses must not be conflated.
+Keep these statuses separate. An ACK does not mean that the package has been authenticated or the update has succeeded.
