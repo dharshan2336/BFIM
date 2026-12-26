@@ -1,6 +1,6 @@
 # BFIM Host Utility
 
-Python host-side package builder, verifier and BFTR serial uploader.
+Python utility for building and verifying firmware packages and uploading them over BFTR serial transport.
 
 ## Install
 
@@ -17,7 +17,7 @@ python -m pip install -r requirements.txt
 python bfim_host.py keygen --private keys/dev_private.pem --public keys/dev_public.pem
 ```
 
-Keep the private key offline/protected and never commit it. Add key paths to .gitignore. The included key generation is for development only.
+Keep the private key offline or in protected storage. Never commit it. Add key paths to .gitignore. The included key-generation command is for development only.
 
 ## Package an AVR binary
 
@@ -37,7 +37,7 @@ python bfim_host.py verify --package build/update.bfim --public keys/dev_public.
 python bfim_host.py inspect --package build/update.bfim
 ```
 
-Inspection is not verification. Use the verify command to authenticate a package.
+Inspection does not verify a package's signature. Use the verify command to authenticate it.
 
 ## Upload
 
@@ -47,7 +47,7 @@ python bfim_host.py upload --package build/update.bfim --port COM12 --baud 11520
 
 Linux example: `--port /dev/ttyUSB0`.
 
-The uploader implements BFTR framing and waits for per-frame ACK. The ESP32 receiver is not yet implemented; a successful serial transfer must not be interpreted as successful firmware verification/programming.
+The uploader uses BFTR framing and waits for an ACK for each frame. The ESP32 receiver has not yet been implemented, so a successful serial transfer does not mean that firmware verification or programming has succeeded.
 
 ## Tests
 
@@ -58,6 +58,6 @@ python -m unittest -v
 ## Limitations
 
 - Host package v1 is implemented as a reference implementation; ESP32 interoperability is pending.
-- Version floor supplied to host verification is a local check, not secure anti-rollback.
-- The 32 KiB image limit assumes direct ISP programming of the full ATmega328P flash with no bootloader reservation; confirm the actual target memory map/fuses before release.
-- Do not use a real production signing key in development.
+- A version floor supplied to host verification is a local check, not secure anti-rollback.
+- The 32 KiB image limit assumes direct ISP programming of the full ATmega328P flash with no bootloader reservation. Confirm the actual target memory map/fuses before release.
+- Do not use a real production signing key during development.
