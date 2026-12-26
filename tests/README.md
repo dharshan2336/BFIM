@@ -1,43 +1,65 @@
-# Verification and Validation Plan
+# Project 07 Verification Plan
 
-**Status:** Seven host unit tests passed in GitHub Actions run #1 (2026-12-25, run ID 51712442520). Hardware validation tests are still planned. No hardware tests are reported as passed.
+**Status:** Test requirements defined; the new STM32 host parser and simulator tests have not yet been implemented or run.
 
-| ID | Test | Expected result |
+## Acceptance criteria
+
+- Every malformed test image is rejected.
+- A valid image passes header, bounds, CRC and hash validation.
+- An invalid application is never selected in the boot-flow test matrix.
+- An interrupted update never makes a partial image bootable.
+- When no valid image is available, the simulator enters the defined recovery/fail-safe state.
+
+## Host image parser test matrix
+
+| ID | Input | Expected result |
 |---|---|---|
-| T01 | Valid package, valid trusted signature | Verification passes |
-| T02 | Change one firmware byte after signing | Digest/signature check fails |
-| T03 | Invalid signature | Package rejected |
-| T04 | Signature from unknown key | Package rejected |
-| T05 | Truncated package | Rejected safely |
-| T06 | Oversized image | Rejected before programming |
-| T07 | Invalid manifest / out-of-range offset | Rejected before flash access |
-| T08 | Older firmware version | Rejected by version policy |
-| T09 | SPI flash read/write mismatch | Programming blocked |
-| T10 | ISP programming error | Target remains in reset |
-| T11 | Target read-back mismatch | Target remains in reset |
-| T12 | ESP32 reset or power loss during update | Target reset interlock remains safe |
-| T13 | Successful programming and read-back | Target RESET released only after comparison succeeds |
+| IMG-001 | Valid image with correct metadata, CRC and hash | Accept |
+| IMG-002 | Invalid magic | Reject |
+| IMG-003 | Unsupported header version | Reject |
+| IMG-004 | Header truncated at each field boundary | Reject |
+| IMG-005 | Image truncated below declared length | Reject |
+| IMG-006 | Declared length is zero when not permitted | Reject |
+| IMG-007 | Declared length exceeds supplied buffer | Reject |
+| IMG-008 | Declared length exceeds configured application slot | Reject |
+| IMG-009 | Offset + length overflows integer range | Reject |
+| IMG-010 | Bad CRC | Reject |
+| IMG-011 | Bad cryptographic hash | Reject |
+| IMG-012 | Invalid vector-table stack pointer | Reject |
+| IMG-013 | Reset handler outside application range or misaligned | Reject |
+| IMG-014 | Unknown or unsupported target identifier/configuration | Reject |
 
-## Host unit tests
+## Boot-flow and interrupted-update tests
 
-Run these commands from `software/host/`:
+| ID | Fault point / condition | Expected result |
+|---|---|---|
+| BOOT-001 | One valid committed image | Select that image |
+| BOOT-002 | Invalid image only | Never select it; enter recovery |
+| BOOT-003 | Two candidates, one invalid | Select only the valid committed candidate |
+| BOOT-004 | No valid candidate | Enter recovery/fail-safe state |
+| UPD-001 | Power loss before erase | Existing valid image remains eligible |
+| UPD-002 | Power loss during erase | Incomplete destination is not selected |
+| UPD-003 | Power loss during programming | Partial image is not selected |
+| UPD-004 | Power loss during verification | Uncommitted image is not selected |
+| UPD-005 | Power loss before commit marker | New image is not selected |
+| UPD-006 | Power loss after commit | Selection follows the fully validated commit policy |
+| UPD-007 | Corrupt commit metadata | Candidate rejected |
+| UPD-008 | Restart with no valid image | Recovery/fail-safe state |
 
-```bash
-python -m pip install -r requirements.txt
-python -m unittest -v
-```
+## Evidence rules
 
-The current host test suite checks valid packages, image tampering, a wrong signing key, target mismatch, minimum-version rejection, truncated packages and oversized images. A GitHub Actions workflow runs the suite on relevant pushes and pull requests. GitHub Actions run #1 completed successfully. Both dependency installation and the host unit-test steps passed.
+- Host test results are not hardware validation.
+- A simulated power interruption is model evidence, not a physical power-cut test.
+- CMSIS target compilation is not proof of correct flash programming or boot hand-off.
+- UART logs must include the build identifier and the decision/result code.
+- Every report must state the repository commit, tool versions, input fixture and observed output.
+- Use PASS, FAIL, BLOCKED or NOT RUN. Never mark unexecuted tests as passed.
 
-## Evidence to record
+## Planned local workflow
 
-For every test, record:
-- Test ID and date.
-- Hardware revision and component variants.
-- ESP32 and target firmware versions.
-- Input package identifier and test condition.
-- Expected result and observed result.
-- Serial logs and relevant measurements.
-- Pass / fail / blocked status.
-
-Do not mark a test as passed until it has been performed on assembled hardware. Include power-interruption and reset-interlock testing before claiming fail-safe behaviour.
+1. Create and activate the project virtual environment.
+2. Install pinned host test dependencies.
+3. Run the host parser unit tests.
+4. Run the boot-flow and interrupted-update model tests.
+5. Compile portable Embedded C modules with strict warnings.
+6. Run the CMSIS target build after the STM32 target is selected.
