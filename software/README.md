@@ -1,10 +1,10 @@
 # Host Software and Toolchain
 
-**Status:** Initial Python host reference utility implemented; seven host unit tests passed in GitHub Actions run #1. ESP32 interoperability remains pending.
+**Status:** Initial Python host reference utility implemented; seven host unit tests passed in GitHub Actions run #1. ESP32 interoperability is still pending.
 
 ## Implemented host utility
 
-The implementation is in [software/host/](host/):
+The code is in [software/host/](host/). It currently includes:
 
 - ECDSA P-256 development key generation.
 - BFIM package v1 creation and inspection.
@@ -12,7 +12,7 @@ The implementation is in [software/host/](host/):
 - BFTR serial framing and upload with sequence/ACK handling.
 - Seven host unit tests covering valid package, tampering, wrong key, wrong target, version-floor rejection, truncated package and oversized image.
 
-See [host utility guide](host/README.md) for installation and commands.
+See the [host utility guide](host/README.md) for installation and commands.
 
 ## Required tools
 
@@ -29,7 +29,7 @@ Install dependencies from this directory:
 python -m pip install -r host/requirements.txt
 ```
 
-Or use the host package instructions in [host/README.md](host/README.md).
+You can also follow the instructions in [host/README.md](host/README.md).
 
 ## Host responsibilities
 
@@ -58,4 +58,4 @@ Or use the host package instructions in [host/README.md](host/README.md).
 - Improve port discovery, timeout diagnostics and exportable operation logs.
 - Pin toolchain and dependency versions after reproducible integration tests.
 
-The successful CI run proves only the host unit-test suite, not device interoperability or hardware security.
+The successful CI run proves only that the host unit-test suite passed. It does not prove device interoperability or hardware security.
