@@ -1,6 +1,6 @@
 # BFIM Prototype Release Checklist
 
-**Purpose:** Gate a reproducible engineering demonstration. Passing this checklist does not confer production security certification.
+**Purpose:** Use this checklist to decide whether the project is ready for a repeatable engineering demonstration. Passing it does not provide production security certification.
 
 ## Requirements and architecture
 
