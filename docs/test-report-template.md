@@ -1,6 +1,6 @@
 # BFIM Test Report Template
 
-Copy this template for each test session. Do not mark a test as passed without recorded evidence.
+Copy this template for each test session. A test should only be marked as passed when the result is supported by recorded evidence.
 
 ## Test identification
 
@@ -34,11 +34,11 @@ Copy this template for each test session. Do not mark a test as passed without r
 
 ## Expected result
 
-Describe the required observable behaviour, including reset-interlock state.
+Describe the behaviour that should be observed, including the reset-interlock state.
 
 ## Observed result
 
-Record actual output, measurements, serial logs and deviations.
+Record the actual output, measurements, serial logs and any differences from the expected result.
 
 ## Evidence
 
@@ -67,4 +67,4 @@ Choose one: **PASS / FAIL / BLOCKED / NOT RUN**
 - Was RESET released only after success?
 - Were ACK, package acceptance and update success reported distinctly?
 
-A host-only unit test is not evidence of physical hardware validation. A successful transport ACK is not evidence of signature verification or successful programming.
+A host-only unit test does not count as physical hardware validation. A successful transport ACK does not prove signature verification or successful programming.
