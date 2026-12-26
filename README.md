@@ -1,104 +1,76 @@
 # BFIM — Bootloader and Firmware Integrity Manager
 
-BFIM is a hardware security gateway prototype for checking firmware packages and controlling how a microcontroller is programmed.
+BFIM is a firmware lifecycle project focused on validating an application image before selecting it for execution. The current Project 07 requirements define an STM32/CMSIS bootloader, implemented in modular Embedded C and verified through host-side tests and simulation.
 
-> **Project status: design and host-software baseline.** The ESP32 firmware is still a fail-closed scaffold. The electrical design is preliminary, and the assembled hardware has not been validated. BFIM acts as an external programming gate. It is not an immutable secure-boot root inside the ATmega328P.
+**Project status:** Requirements and architecture transition in progress. The STM32 part number, development board, flash geometry and toolchain configuration have not yet been selected. No STM32 target build or hardware validation is claimed.
 
-## System overview
+## Project objectives
 
-BFIM receives a firmware package from a PC and stores it in external SPI flash. It checks the package structure and integrity, verifies the ECDSA P-256 signature, applies the supported version policy, and then programs the ATmega328P through ISP. After programming, it reads the image back. The target RESET signal is released only when the required checks pass.
+- Define and validate a bounded firmware image format.
+- Reject malformed, truncated, out-of-range and corrupted images.
+- Check image integrity using CRC and a cryptographic hash, keeping their roles distinct.
+- Select an application only when its header, length and integrity checks pass.
+- Handle interrupted updates without selecting an incomplete image.
+- Verify boot decisions and update recovery through host tests and a simulated boot-flow.
 
-![BFIM system architecture](docs/images/bfim-system-architecture.svg)
+## Core engineering scope
 
-### Main hardware
+- Cortex-M vector table and reset hand-off.
+- Flash memory layout and image metadata/header.
+- CRC and hash calculation.
+- Application validation and boot selection.
+- Update-state handling and interrupted-update recovery.
+- CMSIS-based target build and modular Embedded C.
 
-- **Boot manager:** ESP32 DevKit V1 / ESP32-WROOM-32.
-- **Target MCU:** ATmega328P-PU DIP-28 (selected; not yet purchased).
-- **Package storage:** Winbond W25Q32JV 32-Mbit / 4-MB SPI NOR breakout (selected; not yet purchased).
-- **User interface:** SSD1306 128×64 I²C OLED, LEDs, push-button and 5-V active buzzer.
-- **Host:** Python utility for package creation, signing, inspection, verification and BFTR serial transfer.
+## Verification requirements
 
-## Update sequence
+The host test suite and boot-flow model will cover valid images, bad CRC, truncated images, invalid lengths, malformed headers, invalid application selection and interruption at each update stage.
 
-![BFIM update sequence](docs/images/bfim-update-sequence.svg)
+Acceptance criteria:
+1. Every malformed test image is rejected.
+2. A valid image is accepted by the image validator.
+3. An invalid or incomplete application is never selected in the test matrix.
+4. An interrupted update recovers to a defined safe boot decision.
+5. Test output records the input, expected result and observed result.
 
-1. Assert the target reset interlock.
-2. Receive the BFTR package and stage it within the defined size limit.
-3. Check the package structure, target identifier, image length and exact total length.
-4. Check CRC-32 for accidental corruption and calculate SHA-256 again.
-5. Verify the ECDSA P-256 signature with the trusted public key.
-6. Apply the supported version policy.
-7. Program the target through ISP.
-8. Read the target image back and compare it with the approved image.
-9. Release RESET only after all required checks pass. If any step fails, keep the target in reset.
+## Architecture status
 
-## Security boundaries
+The exact STM32 MCU/board and its flash layout are intentionally TBD until a target is selected. The implementation must not invent flash addresses, erase sizes, vector offsets or CMSIS device headers. Those values will be captured in a target configuration once the device is confirmed.
 
-- CRC-32 detects accidental errors. It does not authenticate firmware.
-- SHA-256 produces a digest. It is not a signature.
-- ECDSA P-256 authenticates the defined package bytes against the provisioned public key.
-- Keep the private signing key on the host. Never commit it to this repository.
-- A version floor stored only in rewritable W25Q32 flash does not provide secure anti-rollback.
-- Direct ISP access can bypass BFIM unless the target programming interface is physically controlled.
-- The hardware reset interlock must hold RESET asserted when the ESP32 is unpowered, resetting or booting.
+The previous ESP32-WROOM-32 + ATmega328P + W25Q32 concept is retained as historical work only. It is not the current Project 07 target architecture. The ATmega328P-PU and W25Q32 breakout have not been purchased; they are not dependencies for the STM32 host-simulation work.
 
-## Repository map
+## Repository structure
 
 | Path | Purpose |
 |---|---|
-| `docs/` | Requirements, architecture, protocol, threat model, key management, state machine, technical specification and project records |
-| `docs/images/` | Version-controlled SVG engineering diagrams |
-| `hardware/` | Proposed pin allocation, power design notes and module inspection checklist |
-| `firmware/` | ESP32 firmware architecture and fail-closed scaffold |
-| `software/host/` | Python host utility, dependencies and host unit tests |
-| `tests/` | Verification plan and evidence requirements |
-| `.github/workflows/` | Host unit-test CI |
+| docs/ | Requirements, architecture, memory-layout decisions, test strategy and project records |
+| firmware/ | STM32/CMSIS bootloader source and target configuration (implementation pending) |
+| software/host/ | Host-side image parser, test-image generation and simulation tools |
+| tests/ | Host tests, boot-flow and interrupted-update verification |
+| .github/workflows/ | Automated host tests and, after target selection, CMSIS build checks |
 
-## Documentation index
+## Engineering deliverables
 
-- [Technical documentation](docs/BFIM-Technical-Documentation.md)
-- [Master development plan](docs/development-plan.md)
-- [System requirements](docs/requirements.md)
-- [Architecture decision records](docs/architecture-decisions.md)
-- [Completion record and gate status](docs/completion-record.md)
-- [Package format and BFTR transport](docs/package-format-and-transport.md)
-- [Threat model](docs/threat-model.md)
-- [Signing key management](docs/key-management.md)
-- [Update state machine](docs/update-state-machine.md)
-- [Bring-up and assembly plan](docs/bring-up-and-assembly-plan.md)
-- [Test report template](docs/test-report-template.md)
-- [Release checklist](docs/release-checklist.md)
-- [Engineering diagrams](docs/images/README.md)
-- [Hardware design baseline](hardware/hardware-design-baseline.md)
-- [W25Q32 breakout inspection](hardware/w25q32-breakout-inspection.md)
-- [Host utility guide](software/host/README.md)
-- [Verification plan](tests/README.md)
+- Requirements and measurable acceptance criteria.
+- Architecture/block diagram and target-specific flash map.
+- Modular Embedded C and CMSIS target build.
+- Host image parser and malformed-image test suite.
+- Simulated boot-flow and interrupted-update model.
+- Hardware test procedure and UART/log evidence when hardware is available.
+- README, CI workflow, test report and demo video.
 
-## Current engineering baseline
+## Current next steps
 
-- Proposed flash interface: GPIO18 SCK, GPIO19 MISO, GPIO23 MOSI, GPIO17 CS.
-- Proposed OLED interface: GPIO21 SDA, GPIO22 SCL.
-- Proposed ISP interface: GPIO13 MOSI, GPIO35 MISO (input-only), GPIO14 SCK.
-- Proposed reset-control request: GPIO4; hardware interlock circuit remains unvalidated.
-- Proposed status outputs: GPIO25, GPIO26, GPIO27, GPIO33 LEDs; GPIO16 buzzer driver; GPIO32 active-low button.
-- GPIO12 is excluded from the design.
-- User-reported adapter: 5 V DC, 1 A, barrel connector. User plans to cut the connector and solder male headers. Polarity, output voltage under load and cable identification must be measured before use.
+1. Confirm the exact STM32 MCU or development board.
+2. Freeze the target flash geometry, bootloader region, application slots and vector-table relocation policy.
+3. Implement the host image parser and malformed-image tests.
+4. Build the boot-flow and power-interruption model.
+5. Implement the portable Embedded C validation/state-machine modules.
+6. Add the target-specific CMSIS startup, linker and build configuration.
+7. Run local tests before publishing verified changes to the repository.
 
-These assignments do not authorize wiring. Check the exact module pin labels and voltage ratings, review the schematic, and validate the reset and power design before connecting hardware.
+## Historical implementation
 
-## Host software
+The earlier ESP32/ATmega host utility and BFTR protocol are preserved for reference. They target a different architecture and must not be treated as the STM32 Project 07 image format or as evidence of STM32 functionality.
 
-See [software/host/README.md](software/host/README.md). The initial Python utility supports P-256 development key generation, BFIM package creation, inspection and verification, plus BFTR upload. Seven host unit tests passed in GitHub Actions run #1 (run ID 51712442520). This is evidence from the host side only. It does not confirm ESP32 interoperability or hardware operation.
-
-## Current blockers
-
-1. ATmega328P-PU DIP-28 and W25Q32 breakout have not been purchased.
-2. The exact OLED module rating and buzzer/transistor characteristics need confirmation.
-3. The power rails and hardware-default reset interlock need schematic review and measurement.
-4. Protected monotonic anti-rollback storage is still a blocking security decision.
-5. The ESP32 flash driver, BFTR receiver, cryptographic verifier, ISP programmer and read-back implementation are still outstanding.
-6. End-to-end hardware tests, a PCB and an enclosure have not been completed.
-
-## License
-
-No license has been selected. All rights are reserved by default until a license is explicitly added.
+See [Project 07 STM32/CMSIS architecture](docs/stm32-cmsis-architecture.md), [requirements](docs/requirements.md), [development plan](docs/development-plan.md) and [completion record](docs/completion-record.md).
