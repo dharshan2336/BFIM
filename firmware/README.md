@@ -1,48 +1,54 @@
-# Firmware Architecture and Security Requirements
+# Firmware — STM32/CMSIS Bootloader
 
-**Status:** Architecture proposal; implementation has not yet been verified.
+**Status:** Architecture and requirements baseline only. No STM32 target build or hardware test is claimed.
 
-## ESP32 responsibilities
+## Firmware responsibilities
 
-- Receive framed package data over USB serial.
-- Keep the ATmega328P target in reset throughout verification and programming.
-- Check the manifest schema, lengths and address bounds before memory operations.
-- Store the package in W25Q32 external SPI flash.
-- Calculate CRC-32 and SHA-256.
-- Verify the ECDSA P-256 signature using a provisioned trusted public key.
-- Enforce the accepted firmware version policy.
-- Program the ATmega328P through ISP.
-- Read back target flash and compare it with the approved image.
-- Release target RESET only after all checks pass. Otherwise, remain fail-closed.
+The bootloader is responsible for:
 
-## Host responsibilities
+- Establishing a safe reset/startup state.
+- Locating and parsing the configured application image header.
+- Checking image bounds and target flash-region constraints.
+- Verifying CRC and the selected cryptographic hash.
+- Validating the application vector table and entry point.
+- Applying the boot-selection and update-commit policy.
+- Entering the valid application or the defined recovery/fail-safe state.
+- Reporting boot and validation decisions over the configured UART.
 
-- Compile target firmware with AVR-GCC.
-- Create a deterministic firmware package and manifest.
-- Sign the specified canonical bytes / digest with ECDSA P-256 using the private key.
-- Transfer the package over serial and report transfer status.
+## Software boundaries
 
-## Cryptographic rules
+Keep the decision logic portable and host-testable. Separate the implementation into interfaces for:
 
-- CRC-32 detects accidental corruption only. It does not authenticate firmware.
-- SHA-256 calculates the digest of the precisely defined signed content.
-- ECDSA P-256 signature verification authenticates the package against the trusted public key.
-- Keep the private key on the host in protected storage. Never put it in ESP32 firmware or commit it to this repository.
-- Follow package v1 exactly as defined in [docs/package-format-and-transport.md](../docs/package-format-and-transport.md): 68-byte unsigned header, 64-byte raw r||s signature, then image; sign unsigned_header || image.
-- Reject malformed, truncated, oversized and out-of-range packages before using their fields or writing flash.
+- Image header parsing and bounds checks.
+- CRC and hash calculation.
+- Application/vector-table validation.
+- Boot selection and update state.
+- Flash read/program/erase.
+- UART diagnostics.
+- CMSIS device startup and vector-table hand-off.
 
-## Anti-rollback
+The portable modules must not depend directly on STM32 peripheral registers. Device-specific operations belong in a target layer selected for the exact STM32 part.
 
-A minimum version stored only in rewritable external SPI flash is not a strong anti-rollback control. A robust implementation needs protected monotonic storage or equivalent trusted non-volatile state. The threat model and recovery policy must be documented.
+## CMSIS target configuration
 
-## Fail-closed behaviour
+The following are intentionally TBD until the MCU/board is selected:
 
-If the package is invalid, the signature fails, the version is rejected, storage reports an error, ISP programming fails, read-back does not match or an internal error occurs, keep target RESET asserted. The reset circuit must also default to asserted if the ESP32 is unpowered or held in reset.
+- CMSIS device header and device pack version.
+- Startup assembly/C file and linker script.
+- Flash base, size, erase geometry and programming granularity.
+- Bootloader and application slot addresses.
+- Vector-table offset/alignment and VTOR configuration.
+- SRAM bounds and stack pointer validation.
+- UART instance, clock tree and debug interface.
 
-## W25Q32 staging layout
+Do not copy addresses or sector sizes from a different STM32 family.
 
-Store package v1 contiguously from W25Q32 offset 0x000000: 68-byte unsigned header, 64-byte raw signature, then image bytes. Exact package length is 132 + image length; maximum package size is 32900 bytes at the provisional 32768-byte image limit.
+## Update safety
 
-The 32768-byte image limit assumes direct ISP programming of the full ATmega328P flash. Confirm the final application/bootloader memory map and fuse configuration before release.
+A partially written image must never become bootable. The update model must distinguish image data being written from an image that has passed validation and has been committed. The exact A/B, staging or recovery layout depends on the selected device's flash geometry.
 
-The package v1 and BFTR serial framing are specified in [docs/package-format-and-transport.md](../docs/package-format-and-transport.md). ESP32 parsing/transport implementation remains outstanding.
+If no valid application exists, enter the documented recovery/fail-safe state. Do not branch to an application based only on a magic value or a header flag.
+
+## Legacy firmware
+
+The earlier firmware/esp32/bfim_esp32.ino file belongs to the superseded ESP32-to-ATmega prototype. It is retained for reference and is not the STM32 implementation.
