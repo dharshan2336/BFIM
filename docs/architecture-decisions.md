@@ -1,139 +1,90 @@
 # BFIM Architecture Decision Records
 
-This file records the project's decisions, the reasons for them, their status and their consequences. A proposed decision does not mean that the design has been implemented or tested.
+This file records the decisions that shape the current Project 07 implementation. A decision marked proposed or pending is not evidence of an implemented or tested feature.
 
-## ADR-001 — Initial target architecture
+## ADR-001 — Project 07 STM32/CMSIS architecture
 
-**Status:** Accepted as prototype baseline  
-**Date:** 25 December 2026
+**Status:** Accepted as current project direction  
+**Date:** 26 December 2026
 
-**Decision**
-- ESP32 DevKit V1 / ESP32-WROOM-32 is the boot manager.
-- ATmega328P-PU DIP-28 is the initial target MCU.
-- W25Q32JV 32-Mbit SPI NOR flash stages the package.
-- SSD1306 I²C OLED, LEDs, push-button and 5 V active buzzer provide the user interface.
-- A PC host application builds, signs and transfers packages over USB serial.
+### Decision
 
-**Rationale**
+BFIM will be developed as an STM32/CMSIS bootloader project. The bootloader validates an application image and selects it only when its metadata, bounds and integrity checks pass. The software will be structured into portable Embedded C modules and a target-specific CMSIS layer.
 
-This setup matches the existing BFIM design documents and the initial component list.
+### Rationale
 
-**Consequences**
+The supplied Project 07 specification identifies STM32/CMSIS engineering as the core focus and explicitly requires vector-table handling, flash layout, image header validation, CRC/hash, boot selection, host tests and interrupted-update simulation.
 
-This remains a prototype baseline. The exact board revisions, component markings, voltage domains and clock/fuse configuration must be checked before the schematic is frozen.
+### Consequences
 
-## ADR-002 — Firmware authenticity and integrity primitives
+- The STM32 part number and board must be selected before committing device-specific addresses, erase geometry, linker scripts, startup code or CMSIS device headers.
+- Host-side parsing and simulation can proceed without physical hardware.
+- The prior ESP32-WROOM-32 + ATmega328P + W25Q32 design is retained as historical reference and is no longer the active Project 07 architecture.
+- The ATmega328P-PU and W25Q32 breakout are unpurchased and are not blockers for current STM32 host software work.
 
-**Status:** Proposed; pending test-vector implementation  
-**Date:** 25 December 2026
+## ADR-002 — Image validation and boot selection
 
-**Decision**
-- SHA-256 is used to digest the target firmware image.
-- ECDSA over NIST P-256 authenticates a canonical package representation.
-- CRC-32 is used only to detect accidental corruption.
-- The signing private key stays on the host. The ESP32 receives only the trusted public key.
+**Status:** Accepted at requirements level; format details pending  
+**Date:** 26 December 2026
 
-**Rationale**
+### Decision
 
-These choices separate accidental-error detection, cryptographic digesting and signer authentication.
+The image validator shall check, in order:
+1. Minimum buffer length for the fixed header.
+2. Magic, format version and header size.
+3. Image length and overflow-safe bounds.
+4. Target/slot constraints defined by the selected device.
+5. CRC and cryptographic hash over explicitly defined byte ranges.
+6. Vector-table and entry-point constraints before application hand-off.
 
-**Consequences**
+The boot-selection state machine shall only select an image that has passed all required checks and has a valid committed state.
 
-Before implementation, the project must specify the exact signature input, canonical serialization, signature encoding, public-key format and key-provisioning procedure. Do not sign ambiguous JSON or ad-hoc concatenations.
+### Consequences
 
-## ADR-003 — BFIM package v1 and BFTR serial framing
+The exact header fields, byte order, CRC parameters, hash algorithm, signed region and commit representation must be specified in a versioned image-format document before parser implementation is frozen. CRC detects accidental corruption; a hash identifies image contents but does not authenticate the publisher.
 
-**Status:** Accepted as prototype implementation baseline; ESP32 interoperability pending  
-**Date:** 25 December 2026
+## ADR-003 — Interrupted-update safety
 
-**Decision**
+**Status:** Accepted at model level; target implementation pending  
+**Date:** 26 December 2026
 
-Use the fixed-layout package and BFTR framing defined in [docs/package-format-and-transport.md](package-format-and-transport.md). Package v1 has a 68-byte unsigned header, a 64-byte raw ECDSA P-256 signature (r||s), and the image bytes. The signature input is unsigned_header || image. Integer fields are little-endian; signature scalars are 32-byte big-endian. The default target ID is ATMEGA328P and the image limit is 32768 bytes.
+### Decision
 
-BFTR uses a 4-byte magic, type, uint16 sequence, uint16 payload length, payload and CRC-32. DATA payloads contain a uint32 offset followed by up to 512 image/package bytes. Retries use the same sequence and frame bytes.
+The update process shall not make an image bootable until its complete contents have been written and validated and the update commit condition has been satisfied. The simulator shall inject interruption at every update stage.
 
-**Rationale**
+### Consequences
 
-A bounded binary parser and clearly defined signature coverage avoid ambiguous serialization and make cross-platform implementation easier.
+The state machine must define the previous-image recovery path, the no-valid-image recovery path and how partially written data is ignored. Whether the target uses A/B slots, a staging region or another arrangement depends on the selected STM32 flash geometry.
 
-**Consequences**
+## ADR-004 — Portable core and CMSIS target separation
 
-The Python host reference implementation is committed under software/host. The ESP32 receiver must follow this exact format. The signature is ECDSA-SHA256 over the 68-byte unsigned header concatenated with the complete image. Version enforcement is not secure until protected monotonic state is designed. Host/ESP32 interoperability test vectors are still needed.
+**Status:** Accepted  
+**Date:** 26 December 2026
 
-## ADR-004 — Anti-rollback storage
+### Decision
 
-**Status:** Blocking open decision  
-**Date:** 25 December 2026
+Keep image parsing, CRC/hash interfaces, boot policy and update-state logic independent of STM32 register access. Isolate flash operations, UART output, reset/startup and vector-table hand-off behind target-specific interfaces.
 
-**Problem**
+### Consequences
 
-A version counter stored only in rewritable W25Q32 flash can be rolled back by an attacker who can rewrite that flash.
+Portable modules can be compiled and tested on the host. CMSIS device headers, startup files, linker script and hardware drivers are selected only after the exact STM32 device is confirmed.
 
-**Options to evaluate**
-1. Use a protected monotonic counter in an approved secure element.
-2. Check whether an ESP32 eFuse-backed monotonic version scheme can track the external ATmega target, including irreversible burn limits, recovery and the exact silicon revision.
-3. For a limited demonstration, implement a clearly labelled non-secure version policy and do not claim protection against adversarial rollback.
+## ADR-005 — Previous ESP32/ATmega design retained as historical work
 
-**Decision rule**
+**Status:** Superseded for Project 07  
+**Date:** 26 December 2026
 
-Do not claim secure anti-rollback until the storage mechanism, physical threat model, provisioning, recovery and irreversible operations have been reviewed and tested. Any secure element added to the design requires approval of the revised BOM.
+### Decision
 
-## ADR-005 — ESP32 GPIO12 must not drive the buzzer
+The earlier ESP32 boot manager, ATmega328P target, W25Q32 external flash, BFIM package v1 and BFTR serial transport are not the active Project 07 architecture. Existing files are retained as historical/reference material until a separately approved cleanup is made.
 
-**Status:** Accepted correction to previous draft  
-**Date:** 25 December 2026
+### Consequences
 
-**Decision**
+Do not reuse the old ATmega target identifier, 32-KB image limit, ESP32 GPIO assignments or BFTR transport as if they were STM32 specifications. The legacy host utility is not yet a validator for the new STM32 image format.
 
-Remove GPIO12 from the buzzer-driver assignment. Select an available GPIO that is not a strapping pin after checking the exact ESP32-WROOM-32 DevKit schematic and the full pin allocation.
+## ADR-006 — Target selection remains open
 
-**Rationale**
+**Status:** Open  
+**Date:** 26 December 2026
 
-On the classic ESP32, MTDI/GPIO12 is a strapping pin that selects the internal flash supply voltage. Espressif documents that GPIO12 must be low at reset for modules using 3.3 V flash. A peripheral connected to GPIO12 could therefore interfere with boot if it changes the strap level.
-
-**Consequences**
-
-The GPIO map in earlier drafts is not a frozen schematic. Revise the pin map before wiring or PCB design.
-
-**References**
-- https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32/schematic-checklist.html
-- https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/peripherals/sd_pullup_requirements.html
-
-## ADR-006 — ATmega328P supply and clock policy
-
-**Status:** Open pending exact part and fuse review  
-**Date:** 25 December 2026
-
-**Decision required**
-
-Choose the target supply voltage, clock source, fuse configuration, brown-out settings and ISP clock rate as one validated configuration.
-
-**Rationale**
-
-The ATmega328P supports a range of supply voltages, but its maximum clock frequency depends on the operating voltage. The ISP serial clock must also suit the target clock. It is unsafe to assume that a previously programmed device still has its factory fuse settings.
-
-**References**
-- https://www.microchip.com/en-us/product/ATmega328p
-- https://ww1.microchip.com/downloads/en/devicedoc/atmel-7810-automotive-microcontrollers-atmega328p_datasheet.pdf
-
-## ADR-007 — Target reset must fail safe in hardware
-
-**Status:** Blocking open decision  
-**Date:** 25 December 2026
-
-**Decision required**
-
-Design a hardware interlock that holds target RESET asserted by default while the ESP32 is powered off, resetting or booting. The target can be released only after successful verification and programming have been explicitly confirmed.
-
-**Constraints**
-- Do not rely only on a GPIO initialization call.
-- Review power sequencing, unpowered pin leakage, pull-up/pull-down paths and the relationship between target and ESP32 power rails.
-- Check the reset state with a meter or oscilloscope during power-up, reset, power loss and firmware crash.
-- Do not mark the schematic final until the interlock has been independently reviewed.
-
-## References consulted
-
-- Espressif ESP32 hardware design guidelines and GPIO documentation.
-- Espressif ESP32 OTA anti-rollback documentation.
-- Microchip ATmega328P product page and datasheet.
-- Winbond W25Q32JV datasheet.
+The exact STM32 family, part number, board, flash geometry, CMSIS device pack and debug/programming interface have not been provided. No device-specific memory addresses or build settings will be guessed. Record the exact target before creating the production linker script or claiming a CMSIS target build.
