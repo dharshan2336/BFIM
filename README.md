@@ -1,12 +1,12 @@
 # BFIM — Bootloader and Firmware Integrity Manager
 
-A hardware security gateway prototype for firmware package verification and controlled microcontroller programming.
+BFIM is a hardware security gateway prototype for checking firmware packages and controlling how a microcontroller is programmed.
 
-> **Project status: design and host-software baseline.** The ESP32 firmware is a fail-closed scaffold, the electrical design is preliminary, and no assembled-hardware validation is claimed. BFIM is an external programming gate, not an immutable secure-boot root inside the ATmega328P.
+> **Project status: design and host-software baseline.** The ESP32 firmware is still a fail-closed scaffold. The electrical design is preliminary, and the assembled hardware has not been validated. BFIM acts as an external programming gate. It is not an immutable secure-boot root inside the ATmega328P.
 
 ## System overview
 
-BFIM receives a firmware package from a PC, stages it in external SPI flash, checks package structure and integrity, verifies an ECDSA P-256 signature, applies the supported version policy, programs an ATmega328P through ISP, reads the programmed image back, and authorizes target RESET release only after successful verification.
+BFIM receives a firmware package from a PC and stores it in external SPI flash. It checks the package structure and integrity, verifies the ECDSA P-256 signature, applies the supported version policy, and then programs the ATmega328P through ISP. After programming, it reads the image back. The target RESET signal is released only when the required checks pass.
 
 ![BFIM system architecture](docs/images/bfim-system-architecture.svg)
 
@@ -23,24 +23,24 @@ BFIM receives a firmware package from a PC, stages it in external SPI flash, che
 ![BFIM update sequence](docs/images/bfim-update-sequence.svg)
 
 1. Assert the target reset interlock.
-2. Receive and stage a bounded BFTR package.
-3. Validate package structure, target identifier, image length and exact total length.
-4. Check CRC-32 for accidental corruption and recompute SHA-256.
-5. Verify ECDSA P-256 using the trusted public key.
-6. Apply the explicitly supported version policy.
-7. Program the target over ISP.
-8. Read back and compare the target image.
-9. Authorize RESET release only after all required checks succeed. Any failure remains fail-closed.
+2. Receive the BFTR package and stage it within the defined size limit.
+3. Check the package structure, target identifier, image length and exact total length.
+4. Check CRC-32 for accidental corruption and calculate SHA-256 again.
+5. Verify the ECDSA P-256 signature with the trusted public key.
+6. Apply the supported version policy.
+7. Program the target through ISP.
+8. Read the target image back and compare it with the approved image.
+9. Release RESET only after all required checks pass. If any step fails, keep the target in reset.
 
 ## Security boundaries
 
-- CRC-32 is error detection, not authentication.
-- SHA-256 is a digest, not a signature.
-- ECDSA P-256 authenticates the defined package bytes relative to the provisioned public key.
-- The private signing key remains on the host and must never be committed.
-- A version floor stored only in rewritable W25Q32 flash is not secure anti-rollback.
+- CRC-32 detects accidental errors. It does not authenticate firmware.
+- SHA-256 produces a digest. It is not a signature.
+- ECDSA P-256 authenticates the defined package bytes against the provisioned public key.
+- Keep the private signing key on the host. Never commit it to this repository.
+- A version floor stored only in rewritable W25Q32 flash does not provide secure anti-rollback.
 - Direct ISP access can bypass BFIM unless the target programming interface is physically controlled.
-- The hardware reset interlock must default to asserted even when the ESP32 is unpowered, resetting or booting.
+- The hardware reset interlock must hold RESET asserted when the ESP32 is unpowered, resetting or booting.
 
 ## Repository map
 
@@ -82,23 +82,23 @@ BFIM receives a firmware package from a PC, stages it in external SPI flash, che
 - Proposed reset-control request: GPIO4; hardware interlock circuit remains unvalidated.
 - Proposed status outputs: GPIO25, GPIO26, GPIO27, GPIO33 LEDs; GPIO16 buzzer driver; GPIO32 active-low button.
 - GPIO12 is excluded from the design.
-- User-reported adapter: 5 V DC, 1 A, barrel connector. User intends to cut the connector and solder male headers; polarity, output voltage under load and cable identification must be measured before use.
+- User-reported adapter: 5 V DC, 1 A, barrel connector. User plans to cut the connector and solder male headers. Polarity, output voltage under load and cable identification must be measured before use.
 
-These assignments are **not wiring authorization**. Inspect exact module pin labels and voltage ratings, review the schematic, and validate the reset and power design before connecting hardware.
+These assignments do not authorize wiring. Check the exact module pin labels and voltage ratings, review the schematic, and validate the reset and power design before connecting hardware.
 
 ## Host software
 
-See [software/host/README.md](software/host/README.md). The initial Python utility implements P-256 development key generation, BFIM package creation/inspection/verification and BFTR upload. Seven host unit tests passed in GitHub Actions run #1 (run ID 51712442520). This is host-side evidence only; it does not prove ESP32 interoperability or hardware operation.
+See [software/host/README.md](software/host/README.md). The initial Python utility supports P-256 development key generation, BFIM package creation, inspection and verification, plus BFTR upload. Seven host unit tests passed in GitHub Actions run #1 (run ID 51712442520). This is evidence from the host side only. It does not confirm ESP32 interoperability or hardware operation.
 
 ## Current blockers
 
-1. ATmega328P-PU DIP-28 and W25Q32 breakout are not yet purchased.
-2. Exact OLED module rating and buzzer/transistor characteristics need confirmation.
-3. Power rails and hardware-default reset interlock need schematic review and measurement.
-4. Protected monotonic anti-rollback storage remains a blocking security decision.
-5. ESP32 flash driver, BFTR receiver, cryptographic verifier, ISP programmer and read-back implementation remain outstanding.
-6. No end-to-end hardware tests, PCB or enclosure are complete.
+1. ATmega328P-PU DIP-28 and W25Q32 breakout have not been purchased.
+2. The exact OLED module rating and buzzer/transistor characteristics need confirmation.
+3. The power rails and hardware-default reset interlock need schematic review and measurement.
+4. Protected monotonic anti-rollback storage is still a blocking security decision.
+5. The ESP32 flash driver, BFTR receiver, cryptographic verifier, ISP programmer and read-back implementation are still outstanding.
+6. End-to-end hardware tests, a PCB and an enclosure have not been completed.
 
 ## License
 
-No license has been selected. All rights reserved by default until a license is explicitly added.
+No license has been selected. All rights are reserved by default until a license is explicitly added.
