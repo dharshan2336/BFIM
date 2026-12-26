@@ -1,235 +1,149 @@
-# BFIM Master Development Plan
+# BFIM Master Development Plan — Project 07
 
-**Project:** Bootloader and Firmware Integrity Manager (BFIM)  
-**Plan revision:** 1.0  
-**Prepared:** 25 December 2026  
-**Status:** Active plan — Gate 0 partially complete; host reference implementation and protocol baseline added  
-**Repository:** https://github.com/dharshan2336/BFIM
+**Plan revision:** 2.0  
+**Prepared:** 26 December 2026  
+**Status:** Active — STM32/CMSIS requirements baseline established; host implementation not yet started
 
 ## Mission
 
-Build a reproducible hardware security gateway that receives an ATmega328P firmware package from a PC, validates the package and its signature, applies a version policy, programs the target over ISP, reads the programmed image back, and releases the target from reset only when all required checks pass.
+Build an STM32/CMSIS bootloader that validates an application image and selects it only when its structure, bounds and integrity checks pass. Verify the decision logic with host-side tests and a simulated boot-flow, including interrupted updates.
 
-This is a prototype engineering project. No circuit, firmware, security property or test is considered validated until supporting evidence is recorded.
-
-## Scope and deliverables
+## Scope
 
 ### Included
-- ESP32-WROOM-32 / ESP32 DevKit V1 boot manager.
-- ATmega328P-PU DIP-28 as the initial target MCU.
-- W25Q32JV external SPI flash for staged package storage.
-- SSD1306 I²C OLED, status LEDs, push-button and buzzer.
-- PC host utility for firmware packaging, signing and serial transfer.
-- SHA-256, ECDSA P-256 signature verification, CRC-32 error detection, version policy and target read-back.
-- KiCad source, BOM, assembly guide, host software, firmware, tests and release documentation.
 
-### Excluded until separately approved
-- Wireless update transport.
-- Cloud service or remote key management.
-- Production certification or claims of tamper resistance.
-- Production PCB fabrication before schematic and prototype gates pass.
-- Any additional security IC or replacement target MCU before component/architecture approval.
+- STM32 Cortex-M bootloader using CMSIS.
+- Modular Embedded C with a portable host-testable core.
+- Vector-table, flash-layout and application hand-off handling.
+- Versioned image header and bounded parser.
+- CRC and cryptographic hash validation.
+- Explicit boot selection and update commit state.
+- Host malformed-image tests.
+- Simulated boot-flow and interrupted-update fault injection.
+- CMSIS target build, UART/logging, hardware test procedure and evidence.
+- README, GitHub Actions, test report and demo video.
 
-## Workstreams and gates
+### Not yet selected
 
-### Gate 0 — Requirements and architecture baseline
+The STM32 part number/board, exact CMSIS device pack, flash erase geometry, memory addresses, application slot strategy, debug interface and UART instance. These are blocking inputs for target-specific code, not for host parser/simulation work.
 
-**Checkpoint:** Package v1 and BFTR framing are now defined in `docs/package-format-and-transport.md`; the Python host reference utility is in `software/host/`. ADR-003 is accepted as the prototype format baseline. Cross-platform test vectors and ESP32 interoperability remain open.
+### Historical scope
 
-**Outputs**
-- docs/requirements.md
-- docs/architecture-decisions.md
-- docs/development-plan.md
-- Frozen threat model, interfaces, package format and test acceptance criteria.
+The previous ESP32-WROOM-32 + ATmega328P + W25Q32 architecture and BFTR package/transport are preserved as legacy reference only. The ATmega328P-PU and W25Q32 breakout remain unpurchased. They are not required for the current host-side STM32 work.
 
-**Tasks**
-- Confirm exact ESP32 board/module and silicon revision.
-- Confirm exact ATmega328P-PU part and target clock/fuse policy.
-- Confirm exact W25Q32JV package/voltage.
-- Define attacker capabilities and physical-access assumptions.
-- Define signed package bytes, manifest, serial framing and recovery behaviour.
-- Resolve secure anti-rollback storage strategy before making a security claim.
+## Work plan
 
-**Exit criteria**
-- Requirements are uniquely identified and testable.
-- Every unresolved security-critical decision has an owner and blocking status.
-- Package format has deterministic serialization and test vectors.
+### Stage 0 — Requirements and target decision
 
-### Gate 1 — Hardware schematic and breadboard prototype
+- Maintain measurable requirements in docs/requirements.md.
+- Confirm exact STM32 part and development board.
+- Obtain datasheet, reference manual, CMSIS device pack and memory map.
+- Decide bootloader size, application slot(s), vector offset and recovery policy.
+- Specify image header fields, byte order, CRC parameters and hash coverage.
 
-**Outputs**
-- hardware/schematic/BFIM.kicad_sch
-- hardware/bom.csv
-- hardware/pin-connection-table.md
-- hardware/assembly-guide.md
-- Schematic PDF and annotated images.
+**Exit:** Target and image format are recorded; device-specific memory layout is reviewed.
 
-**Tasks**
-- Validate ESP32 GPIO availability and strapping states.
-- Design a reset interlock that is asserted by default through ESP32 reset, boot and power loss.
-- Review 3.3 V and 5 V power domains, regulator current, decoupling and grounding.
-- Verify W25Q32 pinout, pull-ups and SPI electrical limits.
-- Verify ATmega VCC/AVCC, RESET, ISP pins, clock fuses and ISP SCK rate.
-- Review LED and buzzer driver currents and transistor pinout.
-- Run KiCad ERC and perform independent schematic review.
+### Stage 1 — Host image parser
 
-**Exit criteria**
-- No unresolved electrical-rule errors.
-- Reset interlock safe state is demonstrated by measurement.
-- Power rails are measured under idle and peak load.
-- Flash and target can be reliably identified and accessed.
+- Define a fixed, versioned image header.
+- Implement a parser that accepts a byte buffer and a target configuration.
+- Check magic, version, header size, image length and overflow-safe ranges.
+- Verify CRC and hash using explicit test vectors.
+- Reject malformed, truncated, oversized and out-of-range images.
+- Keep the parser independent of file I/O and STM32 registers.
 
-### Gate 2 — ESP32 boot-manager firmware
+**Exit:** Valid fixtures pass; every malformed fixture in the test matrix is rejected.
 
-**Checkpoint:** A fail-closed Arduino firmware scaffold exists at `firmware/esp32/bfim_esp32.ino`. It is not a complete receiver/programmer and has not been compiled or hardware-tested. Flash, protocol, cryptographic verification, ISP and result-reporting tasks remain open.
+### Stage 2 — Boot-flow simulation
 
-**Outputs**
-- firmware/esp32_boot_manager/ buildable source project.
-- Reproducible build instructions and pinned dependencies.
-- Unit tests for parser, bounds checks and cryptographic validation.
+- Model reset, image scan, validation, selection, hand-off and recovery.
+- Represent image validity and update commit state separately.
+- Inject interruption before, during and after each write/validation/commit stage.
+- Assert that no incomplete or invalid image is selected.
+- Define behaviour when neither primary nor fallback image is valid.
 
-**Implementation sequence**
-1. Board bring-up, serial logging and watchdog/error handling.
-2. OLED, LEDs, button and buzzer drivers.
-3. W25Q32 JEDEC ID, read, erase, write and read-back test.
-4. Bounded package receiver and parser.
-5. CRC-32 and SHA-256 verification.
-6. ECDSA P-256 signature verification against a provisioned public key.
-7. Version-policy interface backed by the approved protected storage design.
-8. ATmega ISP enter-programming, chip signature read, page erase/write and read-back.
-9. Reset state machine and fail-closed handling.
-10. End-to-end integration.
+**Exit:** Automated state-matrix and interruption tests pass.
 
-**Exit criteria**
-- Firmware builds reproducibly.
-- Flash operations pass read/write/erase tests.
-- Known-valid and known-invalid cryptographic test vectors behave correctly.
-- ISP can read the target signature and program a known test image.
-- Target RESET is released only on an explicit success path.
+### Stage 3 — Portable Embedded C core
 
-### Gate 3 — PC host application
+- Implement fixed-width types and explicit byte decoding.
+- Add image-header parser, bounds helpers, CRC, hash interface and boot policy.
+- Separate storage and platform interfaces from decision logic.
+- Compile portable modules for host tests with strict warnings.
+- Add unit tests for boundary values and malformed buffers.
 
-**Checkpoint:** A Python host reference utility exists at `software/host/bfim_host.py`, with package creation, key generation, verification, inspection and BFTR upload commands. Seven host unit tests passed in GitHub Actions run #1 (run ID 51712442520). This is host-side evidence only; serial interoperability is pending the ESP32 receiver.
+**Exit:** Portable core builds on host and passes unit tests.
 
-**Outputs**
-- software/host_tool/ source package.
-- requirements.txt and installation guide.
-- CLI first; GUI only after protocol and CLI stabilize.
+### Stage 4 — STM32/CMSIS target integration
 
-**Modules**
-- Firmware input validation.
-- Deterministic package builder.
-- ECDSA P-256 signing with private key kept outside the repository.
-- Serial framing, transfer, retry, timeout and status handling.
-- Package inspection and verification utilities.
-- Logs and exportable operation report.
+- Add selected CMSIS device headers and startup code.
+- Add linker script and memory-region assertions.
+- Implement flash read/program/erase interface for the exact device.
+- Configure vector-table relocation and application hand-off.
+- Add UART diagnostics and watchdog/error handling.
+- Build reproducibly with pinned toolchain and device pack.
 
-**Exit criteria**
-- Host-generated test vectors match ESP32 verification.
-- Serial transfer handles truncation, timeout and retransmission.
-- No private key or secret is written to logs or committed.
+**Exit:** Target build succeeds and map file confirms no memory overlap. Hardware tests remain separate evidence.
 
-### Gate 4 — Security integration
+### Stage 5 — Verification and evidence
 
-**Outputs**
-- docs/threat-model.md
-- docs/key-management.md
-- docs/package-format.md
-- Security test vectors and provisioning procedure.
+- Run malformed-image, bad CRC, bad hash and invalid-length tests.
+- Run valid-image acceptance tests.
+- Run boot-selection state matrix.
+- Run interrupted-update fault injection at every transition.
+- Add fuzz/property tests where practical.
+- Record CI output and test report.
+- When hardware is available, capture UART logs and run the hardware procedure.
 
-**Tasks**
-- Define trust boundaries and physical-access assumptions.
-- Freeze public-key provisioning and key rotation/recovery policy.
-- Implement protected anti-rollback state only after selecting and validating the storage mechanism.
-- Define what direct ISP access, target replacement, flash replacement and ESP32 replacement mean to the threat model.
-- Validate fail-closed behaviour for every security and hardware error.
+**Exit:** All host acceptance criteria pass; target build and hardware tests are separately reported as PASS, FAIL, BLOCKED or NOT RUN.
 
-**Exit criteria**
-- Security claims are explicitly scoped to the tested threat model.
-- No rollback claim depends solely on rewritable external SPI flash.
-- Key handling and provisioning procedure are documented and tested.
+### Stage 6 — Documentation and demonstration
 
-### Gate 5 — Verification and hardware validation
+- Finalize architecture and memory-layout diagrams.
+- Write hardware test procedure and UART/log capture instructions.
+- Complete README, test report and known-limitations section.
+- Record demo video only after a reproducible demonstration is available.
 
-**Outputs**
-- tests/test-cases.csv
-- tests/test-results.md
-- tests/test-logs/
-- Test fixture firmware and automated test scripts.
+**Exit:** Deliverables are complete and claims match the evidence.
 
-**Required tests**
-- Valid signed package accepted.
-- Corrupted firmware rejected.
-- Invalid signature / wrong public key rejected.
-- Malformed, truncated and oversized package rejected safely.
-- Wrong target identifier rejected.
-- Old version rejected by protected policy.
-- External flash read/write/erase error blocks programming.
-- ISP communication and programming failure keep target reset asserted.
-- Read-back mismatch keeps target reset asserted.
-- Reset and power loss at each update stage preserve safe behaviour.
-- Direct programming bypass and physical replacement assumptions are tested or documented as out of scope.
+## Required test matrix
 
-**Exit criteria**
-- Every test has expected and observed results, logs and a pass/fail/blocked state.
-- No test is marked passed without hardware evidence.
-- Known limitations and residual risks are documented.
-
-### Gate 6 — PCB, enclosure and release
-
-**Outputs**
-- hardware/pcb/BFIM.kicad_pcb, Gerbers, drill files and BOM.
-- mechanical/ native CAD and neutral exports.
-- docs/user-manual.md, docs/troubleshooting.md, CHANGELOG.md.
-- Tagged prototype release with build artifacts and test summary.
-
-**Exit criteria**
-- PCB DRC passes and fabrication outputs are reviewed.
-- Enclosure fit is checked against the physical board and connectors.
-- Assembly, programming, update and recovery procedures are reproducible.
-- Release notes distinguish verified functionality from planned features.
-
-## Cross-cutting engineering rules
-
-1. Keep the host signing private key outside Git and outside the ESP32.
-2. Commit source and reproducible build configuration; avoid committing generated binaries unless they are intentional release artifacts.
-3. Use fixed-size buffers and validate all lengths, offsets and integer operations before memory access.
-4. Treat CRC as accidental-error detection only; authenticity comes from signature verification.
-5. Never release target RESET from a generic cleanup/error handler.
-6. Make reset safe state a hardware property, not only a firmware convention.
-7. Use a state machine with explicit failure states and auditable logs.
-8. Keep security claims proportional to the implemented and tested threat model.
-9. Record exact board revisions, chip markings, toolchain versions and test conditions.
-10. Do not mark a milestone complete until its exit criteria have evidence.
-
-## Immediate next actions
-
-1. Confirm the exact physical ESP32 board/module and ATmega target part.
-2. Confirm whether the W25Q32JV is a bare 8-pin IC or a breakout module.
-3. Review the proposed GPIO map; GPIO12 must not be used for the buzzer on the classic ESP32-WROOM-32 design because it is a boot-strapping pin associated with flash supply voltage.
-4. Define a hardware-default target reset interlock.
-5. Freeze package format and serial framing before implementing host/ESP32 protocol code.
-6. Complete the Gate 0 requirements and architecture records before schematic capture.
-
-## Project status
-
-| Gate | Status |
+| Test | Expected result |
 |---|---|
-| Gate 0 — Requirements and architecture | Partially complete — package/protocol baseline defined; threat model and anti-rollback open |
-| Gate 1 — Hardware design | Not started |
-| Gate 2 — ESP32 firmware | Scaffold committed; implementation and build unverified |
-| Gate 3 — Host application | Python reference utility committed; tests not yet run and serial interoperability pending |
-| Gate 4 — Security integration | Not started |
-| Gate 5 — Hardware validation | Not started |
-| Gate 6 — Product release | Not started |
+| Valid header, length, CRC and hash | Image accepted |
+| Bad magic or unsupported format | Rejected |
+| Header shorter than required | Rejected |
+| Image truncated relative to declared length | Rejected |
+| Declared length exceeds buffer or slot | Rejected |
+| Integer overflow in offset/length | Rejected |
+| Bad CRC | Rejected |
+| Bad hash | Rejected |
+| Invalid vector table / entry point | Rejected |
+| Invalid application selected | Must never occur |
+| Power loss before image write | Existing valid image remains selected |
+| Power loss during image write | Partial image is not selected |
+| Power loss before commit | New image is not selected |
+| Power loss after valid commit | Boot decision follows documented commit policy |
+| No valid image exists | Enter recovery/fail-safe state |
 
+## CI and local workflow
 
-## Project checkpoint — 25 December 2026
+- Run host tests from a clean Python environment.
+- Compile portable C modules with a host compiler and strict warnings.
+- Run simulation and fault-injection tests.
+- Add target build job only after the STM32 device/toolchain is selected.
+- Upload reviewed, locally verified changes to GitHub; do not mark unrun hardware tests as passed.
 
-**Current status:** Design/documentation baseline established; project is not a completed or hardware-validated prototype.
+## Current project status
 
-The user confirmed that all components are available except the ATmega328P-PU DIP-28 and W25Q32 32-Mbit / 4-MB SPI flash breakout, both not yet purchased. Gate 0 remains partially complete; Gate 1 through Gate 6 remain incomplete as detailed in [docs/completion-record.md](completion-record.md).
-
-The current hardware proposal is maintained in [hardware/hardware-design-baseline.md](../hardware/hardware-design-baseline.md). Do not wire from older GPIO tables in historical notes. Current proposed mapping excludes GPIO12, assigns W25Q32 CS to GPIO17 and buzzer control to GPIO16, and reserves GPIO35 as ISP MISO. This remains a proposed pin allocation, not a validated schematic.
-
-The host reference utility and seven host CI tests are complete. No ESP32 firmware build, physical hardware test, cross-platform cryptographic test vector, reset-interlock measurement, PCB validation or release is claimed as complete. Update each gate only when its exit criteria have recorded evidence.
+| Workstream | Status |
+|---|---|
+| Project 07 requirements | Baseline drafted |
+| STM32 target selection | Open |
+| Image format | To be specified |
+| Host image parser | Not started |
+| Boot-flow simulation | Not started |
+| Portable Embedded C core | Not started |
+| CMSIS target build | Blocked on target selection |
+| Hardware validation | Blocked on target selection and hardware |
+| Test report/demo | Templates/evidence pending |
