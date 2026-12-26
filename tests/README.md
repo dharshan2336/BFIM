@@ -1,6 +1,6 @@
 # Verification and Validation Plan
 
-**Status:** Seven host unit tests passed in GitHub Actions run #1 (2026-12-25, run ID 51712442520). Hardware validation tests remain planned; no hardware tests are claimed passed.
+**Status:** Seven host unit tests passed in GitHub Actions run #1 (2026-12-25, run ID 51712442520). Hardware validation tests are still planned. No hardware tests are reported as passed.
 
 | ID | Test | Expected result |
 |---|---|---|
@@ -20,14 +20,14 @@
 
 ## Host unit tests
 
-Run from `software/host/`:
+Run these commands from `software/host/`:
 
 ```bash
 python -m pip install -r requirements.txt
 python -m unittest -v
 ```
 
-The current host suite covers valid packages, image tampering, wrong signing key, target mismatch, minimum-version rejection, truncated package and oversized image. A GitHub Actions workflow runs this suite on relevant pushes and pull requests. Observed result: GitHub Actions run #1 completed successfully; the dependency-install and host-unit-test steps both succeeded.
+The current host test suite checks valid packages, image tampering, a wrong signing key, target mismatch, minimum-version rejection, truncated packages and oversized images. A GitHub Actions workflow runs the suite on relevant pushes and pull requests. GitHub Actions run #1 completed successfully. Both dependency installation and the host unit-test steps passed.
 
 ## Evidence to record
 
@@ -40,4 +40,4 @@ For every test, record:
 - Serial logs and relevant measurements.
 - Pass / fail / blocked status.
 
-Do not mark tests as passed until performed on assembled hardware. Include power-interruption and reset-interlock testing before claiming fail-safe behavior.
+Do not mark a test as passed until it has been performed on assembled hardware. Include power-interruption and reset-interlock testing before claiming fail-safe behaviour.
