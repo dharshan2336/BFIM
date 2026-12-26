@@ -6,11 +6,11 @@
 
 ## 1. Purpose
 
-Define testable requirements for the BFIM prototype. Requirements remain draft until the threat model, package format and hardware design are approved.
+This document lists requirements for the BFIM prototype in a form that can be tested. They remain draft requirements until the threat model, package format and hardware design have been approved.
 
 ## 2. System context
 
-The PC host creates and signs a firmware package. The ESP32 receives the package over USB serial, stages it in W25Q32 SPI flash, validates it, programs the ATmega328P through ISP and verifies the target flash by read-back. The target must remain in reset unless the update completes successfully.
+The PC host creates and signs a firmware package. The ESP32 receives it over USB serial, stores it in W25Q32 SPI flash, validates it, programs the ATmega328P through ISP and checks the target flash by reading it back. The target must stay in reset unless the update finishes successfully.
 
 ## 3. Functional requirements
 
@@ -59,7 +59,7 @@ The PC host creates and signs a firmware package. The ESP32 receives the package
 
 ## 6. Initial performance requirements
 
-Values are TBD until measured and approved.
+Values are TBD until they have been measured and approved.
 
 - Maximum target image size: proposed 32,768 bytes, subject to target boot-section/fuse policy.
 - Serial baud rate: TBD after reliable link tests.
@@ -70,4 +70,4 @@ Values are TBD until measured and approved.
 
 ## 7. Acceptance criteria
 
-The prototype is accepted for demonstration only when all applicable functional and security tests have recorded results, the hardware reset interlock is measured in all required power states, and known limitations are documented. No production security certification is implied.
+The prototype can be accepted for demonstration only after the applicable functional and security tests have recorded results, the hardware reset interlock has been measured in all required power states, and known limitations have been documented. This does not imply production security certification.
