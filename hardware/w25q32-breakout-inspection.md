@@ -1,10 +1,10 @@
 # W25Q32JV Breakout Module Inspection and Wiring Checklist
 
-**Status:** Pending physical module inspection. Do not wire VCC until the module input-voltage design is identified.
+**Status:** Physical module inspection is pending. Do not connect VCC until the module's input-voltage design has been identified.
 
 ## Confirmed chip-level facts
 
-The W25Q32JV flash IC is a 32-Mbit (4-MB) SPI NOR device. The IC supply range is 2.7–3.6 V. Its common 8-pin package signals are:
+The W25Q32JV flash IC is a 32-Mbit (4-MB) SPI NOR device. Its supply range is 2.7–3.6 V. The common 8-pin package signals are:
 
 | IC pin | Signal |
 |---:|---|
@@ -19,16 +19,16 @@ The W25Q32JV flash IC is a 32-Mbit (4-MB) SPI NOR device. The IC supply range is
 
 Reference: Winbond W25Q32JV datasheet, package pin assignment and electrical characteristics: https://www.mouser.com/datasheet/2/949/w25q32jv_revg_03272018_plus-1489806.pdf
 
-## Why breakout identification matters
+## Why the breakout needs to be identified
 
-Breakout boards are not standardized. Depending on the board, it may include:
-- Only the flash IC and decoupling capacitor.
+Breakout boards do not all use the same circuit. A board may include:
+- Only the flash IC and a decoupling capacitor.
 - Pull-up resistors on /CS, /WP and /HOLD.
 - A 3.3-V regulator on the module input.
 - Logic-level translation.
-- Different header pin order or extra pins.
+- A different header pin order or extra pins.
 
-A board with a regulator does not automatically include logic-level translation. A board with level shifters does not automatically mean its supply pin is 5-V tolerant. Confirm the exact circuit or manufacturer specification.
+A regulator on the board does not automatically mean that it has logic-level translation. A board with level shifters is not automatically safe to power through a 5-V supply pin. Check the exact circuit or manufacturer's specification.
 
 ## Inspection checklist
 
@@ -44,7 +44,7 @@ A board with a regulator does not automatically include logic-level translation.
 
 ## Provisional ESP32 signal mapping
 
-Only map these after the breakout's silkscreen labels have been confirmed:
+Use this mapping only after confirming the breakout's silkscreen labels:
 
 | Module signal label | ESP32 DevKit V1 |
 |---|---|
@@ -55,7 +55,7 @@ Only map these after the breakout's silkscreen labels have been confirmed:
 | GND | GND |
 | VCC | Pending module voltage identification |
 
-Do not infer pin order from a different seller's board photograph.
+Do not infer pin order from a photograph of a different seller's board.
 
 ## First power-on procedure
 
@@ -71,4 +71,4 @@ Do not infer pin order from a different seller's board photograph.
 
 ## Required evidence before schematic freeze
 
-Attach the user's actual top/bottom module photos, header pin order, regulator/level-shifter identification, and measured flash supply voltage. The exact breakout symbol/connector pin mapping must be derived from this evidence, not from a generic module image.
+Add photographs of the actual module's top and bottom, its header pin order, regulator/level-shifter identification and measured flash supply voltage. The breakout symbol and connector pin mapping must come from this evidence, not from a generic module image.
