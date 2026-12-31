@@ -1,86 +1,54 @@
-# Hardware Design Notes
+# Hardware Design Notes — STM32 Project 07
 
-**Status:** Preliminary engineering baseline; not a validated schematic or wiring authorization.
+**Status:** Proposed STM32 hardware baseline. No STM32 circuit has been assembled or electrically validated yet.
 
-## System interface overview
+## Current target candidate
 
-![BFIM hardware interfaces](../docs/images/bfim-hardware-interfaces.svg)
+The recommended development board is **NUCLEO-F411RE (STM32F411RE)**. This is a candidate, not a confirmed purchase or frozen target. Confirm the exact board and revision before assigning pins or creating a target linker/Flash configuration.
 
-## Proposed ESP32 GPIO allocation
+The NUCLEO-F411RE includes an onboard ST-LINK programming/debug interface. A separate ST-LINK programmer is therefore not part of the proposed purchase list. Use a compatible USB Mini-B data cable for the ST-LINK USB connector.
 
-Use this table as the current proposed allocation. It supersedes historical GPIO tables elsewhere in the repository.
+## Hardware bill of materials
 
-| ESP32 GPIO | Function | Destination |
-|---|---|---|
-| GPIO18 | SPI SCK | W25Q32 CLK |
-| GPIO19 | SPI MISO | W25Q32 DO |
-| GPIO23 | SPI MOSI | W25Q32 DI |
-| GPIO17 | SPI CS | W25Q32 /CS |
-| GPIO21 | I²C SDA | SSD1306 SDA |
-| GPIO22 | I²C SCL | SSD1306 SCL |
-| GPIO13 | ISP MOSI | ATmega328P pin 17 |
-| GPIO35 | ISP MISO | ATmega328P pin 18; input-only |
-| GPIO14 | ISP SCK | ATmega328P pin 19 |
-| GPIO4 | Reset interlock release request | Candidate control input to reviewed hardware circuit |
-| GPIO25 | Power LED | LED + series resistor |
-| GPIO26 | Verify LED | LED + series resistor |
-| GPIO27 | Program LED | LED + series resistor |
-| GPIO33 | Error LED | LED + series resistor |
-| GPIO16 | Buzzer driver | NPN low-side driver; exact load to verify |
-| GPIO32 | Verify button | Normally-open switch to GND; active-low |
+See the detailed [STM32 hardware bill of materials](bill-of-materials.md) for the complete table, quantities, purposes, optional demonstration components, exclusions and electrical cautions.
 
-GPIO12 is excluded. GPIO6–GPIO11 are reserved for module flash. GPIO34–GPIO39 are input-only; GPIO35 is used only as ISP MISO. Confirm the exact DevKit exposes the proposed pins and review boot-strapping states before finalizing.
+The proposed BOM includes:
+- NUCLEO-F411RE and USB data cable.
+- Breadboard and jumper-wire sets.
+- SSD1306 I²C OLED.
+- Red, green and yellow status LEDs with individual 330 Ω resistors.
+- Push button and provisional 10 kΩ bias resistors.
+- 100 nF decoupling capacitors.
+- 5 V active buzzer with a candidate 2N2222 low-side driver and 1 kΩ base resistor.
+- Digital multimeter for safe bring-up.
 
-## Hardware modules
+The OLED, LEDs, button and buzzer are demonstration/interface options. The core bootloader and image validation do not depend on these user-interface components.
 
-### ESP32 DevKit V1 / ESP32-WROOM-32
-- Receives host data over USB serial.
-- Controls external flash, display, indicators and target ISP.
-- Must not be relied on as the sole mechanism that establishes the target reset-safe state.
+## Architecture boundaries
 
-### W25Q32JV breakout
-- Chip capacity: 32 Mbit / 4 MB; chip supply range 2.7–3.6 V.
-- Proposed SPI signals: CS GPIO17, DO GPIO19, DI GPIO23, CLK GPIO18.
-- Breakout VCC rating, header order, regulator, level shifting and pull-ups are unknown until the actual board is inspected.
-- Follow [the inspection checklist](w25q32-breakout-inspection.md).
+- **Laptop:** builds application firmware, prepares test images, runs host parser tests and transfers an update package through a defined interface.
+- **STM32:** executes the bootloader, reads the candidate image from its configured storage, validates the image and vector table, enforces update commit rules, and decides whether to launch the application or enter recovery.
+- **Internal Flash:** expected to hold the bootloader and application image in the initial design, subject to the exact MCU memory map and update strategy.
+- **External SPI Flash:** not included in the current purchase list. Reconsider only if the chosen update strategy and internal Flash capacity require staging storage.
 
-### ATmega328P-PU target
-- Selected package: DIP-28; not yet purchased.
-- Candidate supply/clock combination is 3.3 V and internal oscillator; final clock/fuses and ISP SCK must be confirmed together.
-- VCC, AVCC, GND, RESET and ISP pin connections require review against the exact datasheet.
-- A 32-KB image ceiling is provisional and depends on whether boot flash is reserved.
+The laptop must not be the only component making the final boot decision. The STM32 bootloader must independently validate the image at startup.
 
-### OLED, LEDs, button and buzzer
-- OLED supply and I²C pull-up voltage must be verified from the exact module.
-- Each LED requires its own current-limiting resistor.
-- Button input is proposed active-low on GPIO32.
-- Buzzer is proposed as a low-side transistor-switched load on GPIO16; verify exact buzzer current, transistor pinout, base resistor and suppression requirements.
+## Items excluded from the STM32 target architecture
 
-## Preliminary power domains
+- ESP32 DevKit V1 — previous architecture.
+- ATmega328P-PU — previous target MCU.
+- W25Q32 SPI Flash breakout — deferred pending Flash-layout and staging-storage analysis.
+- Separate ST-LINK — unnecessary with the proposed NUCLEO-F411RE.
 
-![BFIM power domains](../docs/images/bfim-power-domains.svg)
+## Electrical review requirements
 
-User-reported adapter: 5 V DC, 1 A, barrel connector. The user intends to cut the connector and solder male header pins. Do not infer wire polarity from colour. Measure polarity and output voltage with a multimeter; unplug from mains before cutting or soldering. Insulate each joint separately and label the wires.
+Before wiring:
+1. Confirm the exact board revision and all connector/pin labels.
+2. Verify OLED supply voltage and I²C pull-up levels.
+3. Check buzzer current and select the driver from its datasheet.
+4. Check the exact 2N2222 package pinout.
+5. Calculate LED resistor values and verify the current budget.
+6. Finalize decoupling placement and supply topology.
+7. Draw and review a complete schematic before making connections.
 
-- Do not apply 5 V to W25Q32 IC VCC or ESP32 GPIOs.
-- Do not tie separate regulator outputs together.
-- Do not power the DevKit from USB and external 5 V simultaneously unless the exact board power path is verified.
-- The 5 V / 1 A adapter is for staged bring-up only, subject to measurements; it is not approved as the final all-load source.
-- A separate 3.3 V peripheral rail is a candidate architecture, but regulator selection and current budget are not yet frozen.
-
-## Reset interlock
-
-Required default: ATmega RESET remains asserted during ESP32 power-off, reset, boot, crash and any fault. GPIO4 is only a proposed release request. A two-NPN clamp is documented as a candidate, not an approved circuit. Review transistor pinouts, base/emitter bias, power sequencing, leakage, RESET rise/fall and unpowered-domain behaviour. Consider a supervisor or dedicated logic if the discrete design cannot be proven safe.
-
-## Required before wiring
-
-- [ ] Inspect and record all actual component markings and module header labels.
-- [ ] Measure adapter polarity and voltage; verify safe connector/terminal arrangement.
-- [ ] Finalize power domains, regulator, protection and current budget.
-- [ ] Finalize hardware-default reset interlock.
-- [ ] Draw complete KiCad schematic and reconcile BOM quantities.
-- [ ] Run KiCad ERC and independent schematic review.
-- [ ] Verify all GPIO levels and target clock/ISP timing.
-- [ ] Only then create a point-to-point wiring table and assembly procedure.
-
-Do not wire from conceptual diagrams or stale tables.
+Do not treat the BOM as a validated schematic or pinout. The exact STM32 Flash geometry, erase units, application offset, vector-table alignment, SRAM bounds and CMSIS device configuration must be obtained from the confirmed MCU's documentation.
