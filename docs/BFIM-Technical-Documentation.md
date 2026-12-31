@@ -1,68 +1,89 @@
-# BFIM Technical Documentation — Project 07
+# BFIM technical documentation: Project 07
 
-**Revision:** 0.2  
-**Date:** 26 December 2026  
-**Status:** STM32/CMSIS architecture baseline; implementation and hardware validation pending
+**Revision:** 0.3  
+**Date:** 31 December 2026  
+**Status:** STM32 design notes. Firmware implementation and hardware testing have not started.
 
 ## 1. Project overview
 
-BFIM is a firmware lifecycle project. Its bootloader validates an application image and selects it for execution only after the image structure, length, integrity and boot policy checks succeed. The active Project 07 engineering focus is STM32/CMSIS and modular Embedded C.
+BFIM is a firmware bootloader project. It checks an application image before the STM32 starts it. The current requirements call for an STM32 Cortex-M target, CMSIS and modular Embedded C.
 
-## 2. Core engineering areas
+NUCLEO-F411RE is the recommended development-board candidate. The exact board has not yet been confirmed. The linker script, Flash map, vector-table offset and device configuration must wait until the board and MCU marking are checked.
 
-- Cortex-M vector table and application hand-off.
-- Flash memory layout and image header.
-- CRC for accidental-corruption detection.
-- Cryptographic hash for image integrity.
-- Boot selection and recovery behaviour.
-- Safe handling of interrupted updates.
+## 2. What the bootloader checks
 
-CRC and hash are not interchangeable. CRC detects common accidental corruption. A cryptographic hash identifies image contents but does not prove the image came from an authorized publisher. If publisher authentication is required, a signature scheme and trusted key provisioning must be specified separately.
+- Image header and format version.
+- Image length and memory bounds.
+- CRC for accidental corruption.
+- Cryptographic hash for image-content integrity.
+- Vector-table alignment, initial stack pointer and reset-handler address.
+- Update state, including whether the image has been fully written and committed.
 
-## 3. Intended boot sequence
+CRC and a cryptographic hash serve different purposes. CRC detects common accidental data errors. A hash identifies the image contents, but does not prove who produced the firmware. If the project must authenticate the publisher, it will need a signature scheme and a defined trust-key provisioning process.
 
-1. Reset and bootloader startup.
-2. Locate candidate image metadata.
-3. Validate header format and all lengths/offsets.
-4. Confirm the image fits the configured application region.
-5. Calculate and compare CRC and cryptographic hash.
-6. Validate vector-table alignment, initial stack pointer and reset handler.
-7. Check that the candidate has been fully written and committed.
-8. Select and hand off to the valid application.
-9. If no candidate passes, enter the defined recovery/fail-safe state.
+## 3. Boot sequence
 
-The exact memory addresses, vector alignment, SRAM bounds and hand-off sequence depend on the selected STM32 device and must not be guessed.
+1. The STM32 resets and starts the bootloader.
+2. The bootloader reads the candidate image header.
+3. It checks the header format, image length and address ranges.
+4. It calculates and checks CRC and the selected hash.
+5. It checks the application vector table and reset handler.
+6. It checks that the update has reached its committed state.
+7. It starts the application if every required check passes.
+8. If no image passes, it enters the defined recovery state.
 
-## 4. Software architecture
+The exact Flash addresses, vector alignment, SRAM limits and hand-off sequence depend on the selected STM32 device.
 
-The implementation will separate portable image parsing, bounds checks, CRC/hash, vector validation, boot policy and update-state logic from STM32-specific flash, UART, startup and CMSIS operations. This allows the core logic to be compiled and tested on the host before hardware is available.
+## 4. Software structure
 
-See [STM32/CMSIS architecture](stm32-cmsis-architecture.md) for the proposed module boundaries and interrupted-update model.
+The image parser, bounds checks, CRC/hash routines, vector checks, boot policy and update-state logic should be separate from STM32-specific code.
 
-## 5. Image format and flash layout
+The portable modules can be compiled and tested on the laptop. Flash access, UART, startup code, CMSIS device headers and vector-table hand-off belong in the STM32 target layer.
 
-The image header is not yet frozen. It must define magic, format version, header size, target compatibility, image length, CRC parameters and covered range, hash algorithm and covered range, and update commit/version semantics. If signatures are included, the signed bytes, algorithm, key identifier and signature encoding must be defined.
+See [STM32/CMSIS architecture](stm32-cmsis-architecture.md) for the proposed module boundaries.
 
-The exact flash layout depends on the STM32 part's flash origin, capacity, erase geometry, programming granularity and whether multiple image slots are feasible. The linker script and CMSIS device configuration remain pending target selection.
+## 5. Image format and Flash layout
 
-## 6. Interrupted-update safety
+The image header has not been finalized. It must define:
+- Magic value and format version.
+- Header length and reserved fields.
+- Target identifier or compatibility rule.
+- Image length and application address policy.
+- CRC algorithm and the bytes it covers.
+- Hash algorithm and the bytes it covers.
+- Update version and commit information.
+- Byte order and exact package length.
+- Signature fields and key identifier, if firmware authenticity is required.
 
-A partially written image must never be selected. The update model will inject interruption during erase, programming, validation and commit. After restart, the bootloader may select only a fully validated committed image; otherwise it enters the recovery/fail-safe state.
+The Flash layout depends on the selected MCU's capacity, erase geometry and programming rules. The bootloader region, application slot, metadata location and any staging area must be designed around those limits.
 
-## 7. Target selection and procurement
+## 6. Interrupted updates
 
-The exact STM32 MCU/board has not yet been recorded as selected. Device-specific implementation and physical validation remain blocked until the target is confirmed.
+The bootloader must ignore an image that was only partly written. The update model will test interruptions during erase, programming, validation and commit.
 
-The previously discussed ATmega328P-PU and W25Q32 breakout have not been purchased. Those parts belonged to the superseded ESP32-to-ATmega concept and are not prerequisites for the current host-side STM32 work.
+After a reset, the bootloader may select only an image that passes all checks and has a valid committed state. The project still needs to decide whether the selected STM32 has enough internal Flash for the update method or whether external staging storage is needed.
 
-## 8. Current status
+## 7. Hardware and procurement
 
-- Requirements and acceptance criteria: updated draft.
-- STM32/CMSIS architecture: proposed.
-- Host image parser and malformed-image tests: not yet implemented.
-- Boot-flow and interrupted-update simulation: not yet implemented.
-- Portable Embedded C core: not yet implemented.
-- CMSIS target build: blocked on exact target selection.
-- Hardware and UART evidence: not available.
+The current recommendation is NUCLEO-F411RE. It has onboard ST-LINK, so a separate programmer is not needed for that board. Confirm the exact board and connector before purchasing a USB cable.
 
-Do not represent planned modules or simulation as completed functionality. Update this document only when implementation and test evidence are available.
+The proposed parts and quantities are listed in [hardware/bill-of-materials.md](../hardware/bill-of-materials.md). The [hardware design baseline](../hardware/hardware-design-baseline.md) records the current plan. No pin map or schematic has been approved.
+
+The ATmega328P and ESP32 belong to the earlier design and are excluded from the current target. The W25Q32 external SPI Flash is deferred until the internal Flash layout and update method have been reviewed.
+
+## 8. Project status
+
+| Item | Status |
+|---|---|
+| Requirements and acceptance criteria | Draft updated |
+| STM32/CMSIS architecture | Proposed |
+| Board | NUCLEO-F411RE recommended; confirmation pending |
+| Image format | Not finalized |
+| Host parser and malformed-image tests | Not implemented |
+| Boot-flow simulation | Not implemented |
+| Interrupted-update model | Not implemented |
+| Portable Embedded C modules | Not implemented |
+| CMSIS target build | Waiting for target confirmation |
+| Hardware and UART evidence | Not available |
+
+Do not describe planned modules or simulations as completed. Record test results only after running the relevant tests and saving their output.
