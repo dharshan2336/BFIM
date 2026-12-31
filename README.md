@@ -1,80 +1,87 @@
-# BFIM — Bootloader and Firmware Integrity Manager
+# BFIM: Bootloader and Firmware Integrity Manager
 
-BFIM is a firmware lifecycle project focused on validating an application image before selecting it for execution. The current Project 07 requirements define an STM32/CMSIS bootloader, implemented in modular Embedded C and verified through host-side tests and simulation.
+BFIM Project 07 is an STM32 firmware bootloader project. The bootloader checks an application image before allowing it to run. The current work covers the image format, integrity checks, vector-table validation, boot selection and recovery after an interrupted update.
 
-**Project status:** STM32 architecture and hardware procurement baseline in progress. **NUCLEO-F411RE is the recommended board candidate, not yet confirmed as purchased or physically validated.** No STM32 target build or hardware validation is claimed.
+**Project status:** The STM32 design and procurement notes are being prepared. NUCLEO-F411RE is the recommended board, but the board has not yet been confirmed as purchased or tested. No STM32 firmware build or hardware test is claimed.
 
-## Project objectives
+## What the project will do
 
-- Define and validate a bounded firmware image format.
-- Reject malformed, truncated, out-of-range and corrupted images.
-- Check image integrity using CRC and a cryptographic hash, keeping their roles distinct.
-- Select an application only when its header, length and integrity checks pass.
-- Handle interrupted updates without selecting an incomplete image.
-- Verify boot decisions and update recovery through host tests and a simulated boot-flow.
+- Read and check a firmware image header.
+- Reject truncated, malformed or out-of-range images.
+- Check CRC and a cryptographic hash.
+- Check the application vector table and reset-handler address.
+- Start only an image that passes the required checks and has a valid update commit state.
+- Ignore incomplete images after an interrupted update.
+- Enter recovery mode if no valid application is available.
 
-## Core engineering scope
+## Main engineering work
 
-- Cortex-M vector table and reset hand-off.
-- Flash memory layout and image metadata/header.
-- CRC and hash calculation.
-- Application validation and boot selection.
-- Update-state handling and interrupted-update recovery.
-- CMSIS-based target build and modular Embedded C.
+- STM32 Cortex-M bootloader using CMSIS.
+- Modular Embedded C.
+- Flash memory layout and image header.
+- CRC and hash verification.
+- Vector-table validation and application hand-off.
+- Host-side tests and boot-flow simulation.
+- CMSIS target build and hardware verification after the board is confirmed.
 
-## Verification requirements
+## Test requirements
 
-The host test suite and boot-flow model will cover valid images, bad CRC, truncated images, invalid lengths, malformed headers, invalid application selection and interruption at each update stage.
+The host tests and boot-flow model must cover valid images, bad CRC, bad hash, truncated images, invalid lengths, malformed headers, invalid vector tables and interrupted updates.
 
 Acceptance criteria:
-1. Every malformed test image is rejected.
-2. A valid image is accepted by the image validator.
-3. An invalid or incomplete application is never selected in the test matrix.
-4. An interrupted update recovers to a defined safe boot decision.
-5. Test output records the input, expected result and observed result.
 
-## Architecture and hardware status
+1. Every malformed image in the test matrix is rejected.
+2. A valid image passes the image checks.
+3. The boot model never selects an invalid or incomplete application.
+4. An interrupted update cannot make a partial image bootable.
+5. Test reports include the expected and observed result.
 
-The recommended board candidate is **STM32 NUCLEO-F411RE (STM32F411RE)**. The exact board purchase and hardware availability are not yet confirmed. The target-specific Flash layout, erase geometry, application offset, vector-table alignment, SRAM bounds and CMSIS device configuration must be derived from the exact selected MCU documentation; do not invent these values.
+## Board and hardware
 
-The proposed hardware list is documented in [hardware/bill-of-materials.md](hardware/bill-of-materials.md). The [hardware design notes](hardware/README.md) describe the current STM32 hardware direction and electrical review requirements.
+The current board candidate is **STM32 NUCLEO-F411RE (STM32F411RE)**. Confirm the exact board and MCU marking before setting Flash addresses, erase geometry, vector-table alignment, linker settings or CMSIS device configuration.
 
-The previous ESP32-WROOM-32 + ATmega328P + W25Q32 concept is retained as historical work only. It is not the current Project 07 target architecture. ATmega328P and ESP32 are excluded from the new STM32 target design. W25Q32 external SPI Flash is deferred until the selected STM32's internal Flash capacity and the update/staging strategy have been evaluated.
+The proposed parts and quantities are listed in [hardware/bill-of-materials.md](hardware/bill-of-materials.md). The [hardware design baseline](hardware/hardware-design-baseline.md) records the current hardware plan. Pin assignments and the final Flash layout are still pending.
 
-## Repository structure
+The previous ESP32-WROOM-32, ATmega328P and W25Q32 design is kept as historical reference. Its firmware, package format, transport protocol and diagrams are not part of the STM32 implementation. The W25Q32 may be reconsidered after the STM32 internal Flash capacity and update method have been reviewed.
 
-| Path | Purpose |
+## Repository layout
+
+| Folder or file | Contents |
 |---|---|
-| docs/ | Requirements, architecture, memory-layout decisions, test strategy and project records |
-| hardware/ | Proposed STM32 BOM, hardware design notes and later schematics |
-| firmware/ | STM32/CMSIS bootloader source and target configuration (implementation pending) |
-| software/host/ | Host-side image parser, test-image generation and simulation tools |
-| tests/ | Host tests, boot-flow and interrupted-update verification |
-| .github/workflows/ | Automated host tests and, after target selection, CMSIS build checks |
+| `docs/` | Requirements, design decisions, architecture, development plan and test records |
+| `docs/images/` | Diagrams from the previous ESP32/ATmega design, marked as legacy |
+| `hardware/` | STM32 hardware notes and proposed bill of materials |
+| `firmware/` | STM32 firmware plan; previous ESP32 sketch retained under `firmware/esp32/` |
+| `software/host/` | Previous ATmega package builder and BFTR uploader, retained for reference |
+| `tests/` | Project 07 test matrix and verification plan |
+| `.github/workflows/` | CI for the previous ATmega host tests; STM32 tests are not yet connected |
 
-## Engineering deliverables
+## Development order
 
-- Requirements and measurable acceptance criteria.
-- Architecture/block diagram and target-specific flash map.
-- Modular Embedded C and CMSIS target build.
-- Host image parser and malformed-image test suite.
-- Simulated boot-flow and interrupted-update model.
-- Hardware test procedure and UART/log evidence when hardware is available.
-- README, CI workflow, test report and demo video.
+1. Confirm the exact STM32 board.
+2. Check the MCU datasheet, reference manual and CMSIS device pack.
+3. Define the image header and Flash layout.
+4. Build the host parser and malformed-image tests locally.
+5. Write the boot-flow and interrupted-update simulation.
+6. Implement and test the portable Embedded C modules.
+7. Add the CMSIS target build and hardware drivers.
+8. Test on the board and record UART output.
+9. Update the test report and record a demonstration.
 
-## Current next steps
+The agreed workflow is to test changes locally before uploading the working implementation to GitHub.
 
-1. Confirm the exact STM32 board and verify its part marking/revision.
-2. Inspect the board and verify ST-LINK/USB connection on the laptop.
-3. Freeze the target flash geometry, bootloader region, application slots and vector-table relocation policy.
-4. Implement the host image parser and malformed-image tests.
-5. Build the boot-flow and power-interruption model.
-6. Implement the portable Embedded C validation/state-machine modules.
-7. Add the target-specific CMSIS startup, linker and build configuration.
-8. Run local tests before publishing verified implementation changes.
+## Current documentation
 
-## Historical implementation
+- [Project 07 requirements](docs/requirements.md)
+- [STM32/CMSIS architecture](docs/stm32-cmsis-architecture.md)
+- [Architecture decisions](docs/architecture-decisions.md)
+- [Development plan](docs/development-plan.md)
+- [Project progress record](docs/completion-record.md)
+- [Hardware baseline](hardware/hardware-design-baseline.md)
+- [Hardware bill of materials](hardware/bill-of-materials.md)
+- [Verification plan](tests/README.md)
+- [Test report template](docs/test-report-template.md)
 
-The earlier ESP32/ATmega host utility and BFTR protocol are preserved for reference. They target a different architecture and must not be treated as the STM32 Project 07 image format or as evidence of STM32 functionality.
+## Legacy files
 
-See [Project 07 STM32/CMSIS architecture](docs/stm32-cmsis-architecture.md), [requirements](docs/requirements.md), [development plan](docs/development-plan.md), [completion record](docs/completion-record.md) and [hardware BOM](hardware/bill-of-materials.md).
+Files describing ESP32 GPIOs, ATmega ISP, W25Q32 staging, BFIM package v1 and BFTR framing are retained to preserve the earlier prototype work. They must not be used as specifications for the STM32 bootloader.
