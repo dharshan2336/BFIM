@@ -1,42 +1,30 @@
-# BFIM Signing Key Management
+# Signing-key notes for the previous BFIM prototype
 
-**Status:** Development guidance; production key ceremony not approved.
+**Status:** Historical reference for the ESP32-to-ATmega package v1 design. This is not the key-management plan for the STM32 Project 07 bootloader.
 
-## 1. Key roles
+## Previous design
 
-- Host private key: ECDSA NIST P-256 signing key. It signs BFIM package v1 bytes and must never be copied to the ESP32 or committed to Git.
-- ESP32 public key: the matching public key, used only to verify signatures.
-- Development key: a disposable key for local tests and prototype packages.
-- Production key: not yet provisioned. It needs a separately approved process for storage, backup, access control and recovery.
+The earlier host utility used ECDSA with the NIST P-256 curve. The host created packages and signed them with a private key. The ESP32 prototype was intended to verify the signature using a public key.
 
-## 2. Development key generation
+The private key was not to be stored in the repository or copied into the ESP32 firmware. Development and production keys were to be kept separate.
 
-Run these commands from `software/host/`:
+## Old development commands
+
+From `software/host/`:
 
 ```bash
 python -m pip install -r requirements.txt
 python bfim_host.py keygen --private keys/dev_private.pem --public keys/dev_public.pem
 ```
 
-The utility creates an unencrypted PKCS#8 PEM private key and a SubjectPublicKeyInfo PEM public key. On platforms that support POSIX permissions, it tries to restrict access to the private-key file to the owner. This is a development convenience, not a complete key vault.
+The old utility creates an unencrypted PKCS#8 PEM private key and a SubjectPublicKeyInfo PEM public key. It attempts to restrict private-key file permissions on platforms that support POSIX permissions.
 
-## 3. Required handling
+## Limits of the old design
 
-- Keep the private key outside the Git repository or on encrypted removable storage.
-- Do not paste the private key into chat, issue trackers, Notion, logs or screenshots.
-- Back up the key securely. If it is lost, packages signed with it can no longer be produced.
-- Limit access to the signing workstation and key.
-- Use a separate development key. Never use it as a production trust anchor.
-- Provision only the public key to the ESP32 verifier.
-- If the private key may have been compromised, stop updates. The current prototype does not have a completed key-rotation or revocation mechanism, so a new trust-anchor provisioning and recovery process must be defined.
+The previous `--minimum-version` option checked a value supplied to the host utility. A version floor stored only in rewritable W25Q32 flash would not provide trusted anti-rollback protection.
 
-## 4. Open decisions before production
+The old prototype did not complete key rotation, revocation, production key provisioning or recovery from loss of the trust anchor.
 
-- Encrypted private-key storage or hardware-backed signing.
-- Key owner and dual-control approval.
-- Backup and disaster recovery.
-- Key rotation and revocation.
-- ESP32 public-key provisioning and protection against unauthorized firmware replacement.
-- Recovery if the trust anchor is lost or compromised.
+## Current STM32 project
 
-**Important:** The host's `--minimum-version` option performs a local package check. It does not provide trusted anti-rollback protection. An attacker can modify a version floor stored in rewritable W25Q32 storage.
+The STM32 image format and authenticity requirements have not yet been frozen. Before adding signature verification, the project must define the signature algorithm, signed fields, trust anchor, key storage and provisioning process. CRC and SHA-256 alone do not authenticate the firmware publisher.
