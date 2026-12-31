@@ -2,7 +2,7 @@
 
 BFIM is a firmware lifecycle project focused on validating an application image before selecting it for execution. The current Project 07 requirements define an STM32/CMSIS bootloader, implemented in modular Embedded C and verified through host-side tests and simulation.
 
-**Project status:** Requirements and architecture transition in progress. The STM32 part number, development board, flash geometry and toolchain configuration have not yet been selected. No STM32 target build or hardware validation is claimed.
+**Project status:** STM32 architecture and hardware procurement baseline in progress. **NUCLEO-F411RE is the recommended board candidate, not yet confirmed as purchased or physically validated.** No STM32 target build or hardware validation is claimed.
 
 ## Project objectives
 
@@ -33,17 +33,20 @@ Acceptance criteria:
 4. An interrupted update recovers to a defined safe boot decision.
 5. Test output records the input, expected result and observed result.
 
-## Architecture status
+## Architecture and hardware status
 
-The exact STM32 MCU/board and its flash layout are intentionally TBD until a target is selected. The implementation must not invent flash addresses, erase sizes, vector offsets or CMSIS device headers. Those values will be captured in a target configuration once the device is confirmed.
+The recommended board candidate is **STM32 NUCLEO-F411RE (STM32F411RE)**. The exact board purchase and hardware availability are not yet confirmed. The target-specific Flash layout, erase geometry, application offset, vector-table alignment, SRAM bounds and CMSIS device configuration must be derived from the exact selected MCU documentation; do not invent these values.
 
-The previous ESP32-WROOM-32 + ATmega328P + W25Q32 concept is retained as historical work only. It is not the current Project 07 target architecture. The ATmega328P-PU and W25Q32 breakout have not been purchased; they are not dependencies for the STM32 host-simulation work.
+The proposed hardware list is documented in [hardware/bill-of-materials.md](hardware/bill-of-materials.md). The [hardware design notes](hardware/README.md) describe the current STM32 hardware direction and electrical review requirements.
+
+The previous ESP32-WROOM-32 + ATmega328P + W25Q32 concept is retained as historical work only. It is not the current Project 07 target architecture. ATmega328P and ESP32 are excluded from the new STM32 target design. W25Q32 external SPI Flash is deferred until the selected STM32's internal Flash capacity and the update/staging strategy have been evaluated.
 
 ## Repository structure
 
 | Path | Purpose |
 |---|---|
 | docs/ | Requirements, architecture, memory-layout decisions, test strategy and project records |
+| hardware/ | Proposed STM32 BOM, hardware design notes and later schematics |
 | firmware/ | STM32/CMSIS bootloader source and target configuration (implementation pending) |
 | software/host/ | Host-side image parser, test-image generation and simulation tools |
 | tests/ | Host tests, boot-flow and interrupted-update verification |
@@ -61,16 +64,17 @@ The previous ESP32-WROOM-32 + ATmega328P + W25Q32 concept is retained as histori
 
 ## Current next steps
 
-1. Confirm the exact STM32 MCU or development board.
-2. Freeze the target flash geometry, bootloader region, application slots and vector-table relocation policy.
-3. Implement the host image parser and malformed-image tests.
-4. Build the boot-flow and power-interruption model.
-5. Implement the portable Embedded C validation/state-machine modules.
-6. Add the target-specific CMSIS startup, linker and build configuration.
-7. Run local tests before publishing verified changes to the repository.
+1. Confirm the exact STM32 board and verify its part marking/revision.
+2. Inspect the board and verify ST-LINK/USB connection on the laptop.
+3. Freeze the target flash geometry, bootloader region, application slots and vector-table relocation policy.
+4. Implement the host image parser and malformed-image tests.
+5. Build the boot-flow and power-interruption model.
+6. Implement the portable Embedded C validation/state-machine modules.
+7. Add the target-specific CMSIS startup, linker and build configuration.
+8. Run local tests before publishing verified implementation changes.
 
 ## Historical implementation
 
 The earlier ESP32/ATmega host utility and BFTR protocol are preserved for reference. They target a different architecture and must not be treated as the STM32 Project 07 image format or as evidence of STM32 functionality.
 
-See [Project 07 STM32/CMSIS architecture](docs/stm32-cmsis-architecture.md), [requirements](docs/requirements.md), [development plan](docs/development-plan.md) and [completion record](docs/completion-record.md).
+See [Project 07 STM32/CMSIS architecture](docs/stm32-cmsis-architecture.md), [requirements](docs/requirements.md), [development plan](docs/development-plan.md), [completion record](docs/completion-record.md) and [hardware BOM](hardware/bill-of-materials.md).
