@@ -1,96 +1,52 @@
-# BFIM package format and host transport protocol
+# Previous BFIM package format and BFTR transport
 
-**Specification:** BFIM-PROT-001, revision 1.0 (implementation baseline)  
-**Status:** Host-side format implementation supplied; ESP32 receiver not yet implemented or hardware-tested.
+**Specification:** BFIM-PROT-001, revision 1.0  
+**Status:** Historical implementation for the ESP32-to-ATmega prototype. It is not the STM32 Project 07 image format or transport protocol.
 
-## 1. Scope and security boundary
+## 1. Scope
 
-This specification defines the package bytes and host-to-ESP32 transfer framing. It does not define a secure bootloader for the ATmega itself: the ATmega328P has no assumed immutable secure-boot root. BFIM is an external programming gate. An attacker able to reprogram the target outside BFIM can bypass this gateway unless the target's physical programming interface is controlled.
+This document records the package bytes and serial framing used by the earlier host utility. The target was an ATmega328P controlled by an ESP32. The current project uses an STM32 bootloader, so these definitions must not be reused as STM32 requirements.
 
-The ESP32 must hold the target in a hardware-default reset state during reception, validation and programming. The reset interlock is a separate hardware safety requirement.
+The old design used the ESP32 as an external programming gate. The ATmega328P did not provide an assumed immutable secure-boot root, and direct access to its ISP interface could bypass the gateway.
 
-## 2. Package v1
+## 2. Previous package v1
 
-All integers are unsigned little-endian unless explicitly stated. The package is exactly:
+All integers were unsigned little-endian unless stated otherwise. The old package layout was:
 
 `[68-byte unsigned header][64-byte raw ECDSA signature][image bytes]`
 
-### 2.1 Unsigned header (68 bytes)
+The unsigned header contained:
+- Magic: ASCII `BFIM`.
+- Format version: 1.
+- Header size: 132 bytes.
+- Target ID: 16-byte ASCII field, default `ATMEGA328P`.
+- Firmware version: uint32.
+- Image length: uint32, from 1 to 32768 bytes.
+- SHA-256 digest: 32 bytes.
+- CRC-32/ISO-HDLC: uint32.
 
-| Offset | Size | Field | Rule |
-|---:|---:|---|---|
-| 0 | 4 | Magic | ASCII `BFIM` |
-| 4 | 2 | Format version | 1 |
-| 6 | 2 | Header size | 132 |
-| 8 | 16 | Target ID | ASCII, NUL-padded; v1 default `ATMEGA328P` |
-| 24 | 4 | Firmware version | Monotonic uint32 chosen by release process |
-| 28 | 4 | Image length | 1..32768 bytes |
-| 32 | 32 | Image SHA-256 | SHA-256 of exact image bytes |
-| 64 | 4 | Image CRC-32 | CRC-32/ISO-HDLC of exact image bytes |
+The signature was 64 bytes, encoded as big-endian `r[32] || s[32]`, for ECDSA P-256. It covered the unsigned header followed by the exact image bytes.
 
-The 64-byte signature follows at offset 68: `r[32] || s[32]`, each integer big-endian, representing ECDSA over NIST P-256.
+## 3. Previous BFTR serial framing
 
-### 2.2 Signature input
+The old frame contained:
+- Four-byte magic `BFTR`.
+- One-byte frame type.
+- Two-byte little-endian sequence number.
+- Two-byte little-endian payload length.
+- Payload of up to 1024 bytes.
+- Four-byte little-endian CRC-32.
 
-ECDSA-SHA256 signs the concatenation:
+The defined frame types were BEGIN, DATA, FINISH, ACK and NACK. The receiver was expected to reject invalid lengths, gaps and conflicting duplicate data. A frame ACK only meant that a frame was accepted.
 
-`unsigned_header[0:68] || image[0:image_length]`
+## 4. Security limits
 
-The signature field itself is excluded. The image digest and CRC are inside the signed header. The verifier must validate exact package length, target ID, format version, header size and image bounds before cryptographic processing.
+CRC-32 detects accidental corruption. SHA-256 identifies image contents. ECDSA verifies that the signed package matches the configured public key.
 
-### 2.3 Validation order
+A minimum version stored only in rewritable external flash is not trusted anti-rollback state. Direct ISP access could bypass the ESP32 update gate.
 
-1. Check minimum package size.
-2. Check magic, format version and header size.
-3. Check target identifier.
-4. Check image length is nonzero and no greater than 32768.
-5. Require exact total length = 132 + image length; reject trailing or missing bytes.
-6. Recompute CRC-32 and SHA-256 over the image.
-7. Verify ECDSA P-256 signature over unsigned header concatenated with image.
-8. Apply the version policy using trusted monotonic state, if implemented.
-9. Only then permit ISP erase/program operations.
+## 5. Current STM32 work
 
-CRC-32 detects accidental corruption; it is not authentication. SHA-256 is a digest, not a signature. ECDSA authenticates the signed content relative to the provisioned public key.
+The STM32 project needs its own versioned image format and transfer protocol. The target identifier, header fields, CRC parameters, hash coverage, signature policy, Flash layout and commit rules must be defined for the selected STM32 device.
 
-## 3. BFTR serial frame
-
-Frame layout:
-
-| Field | Size | Encoding |
-|---|---:|---|
-| Magic | 4 | ASCII `BFTR` |
-| Type | 1 | uint8 |
-| Sequence | 2 | uint16 little-endian |
-| Payload length | 2 | uint16 little-endian, maximum 1024 |
-| Payload | 0..1024 | bytes |
-| CRC | 4 | uint32 little-endian |
-
-CRC-32/ISO-HDLC covers `type || sequence || payload_length || payload`; the magic and CRC field are excluded.
-
-### 3.1 Frame types
-
-| Type | Name | Payload |
-|---:|---|---|
-| 0x01 | BEGIN | package total length: uint32 LE |
-| 0x02 | DATA | package offset uint32 LE followed by 1..512 package bytes |
-| 0x03 | FINISH | empty |
-| 0x80 | ACK | one status byte; 0 means accepted |
-| 0x81 | NACK | implementation-defined nonzero error code |
-
-The receiver echoes the request sequence in ACK/NACK. The host retries a timed-out request with the same sequence and identical bytes. The receiver must make duplicate handling idempotent: a repeated DATA frame with the same offset and identical bytes must not corrupt staging; conflicting duplicate content must be rejected.
-
-### 3.2 Transaction rules
-
-- BEGIN is accepted only when no transfer is active; package length must be between 133 and 32900 bytes (132-byte header plus 1..32768 image bytes).
-- DATA offsets must be contiguous and within the declared package length. The receiver rejects gaps, overlaps with different bytes, out-of-range writes and data after completion.
-- FINISH is accepted only when exactly the declared number of package bytes have been received.
-- Transfer ACK means only that the frame was accepted/staged. It does not mean signature verification, ISP programming or target release succeeded.
-- Device status/result reporting after FINISH must be a separately defined application response in the ESP32 implementation.
-
-## 4. Version policy limitation
-
-A minimum version supplied by the host or stored only in rewritable W25Q32 flash is not trusted anti-rollback state. Until a protected monotonic counter or equivalent is selected and validated, version checking is a demo policy only and must not be represented as secure anti-rollback.
-
-## 5. Interoperability vectors
-
-The host implementation is in `software/host/bfim_host.py`. Unit tests are in `software/host/test_bfim_host.py`. The ESP32 implementation must use the exact field offsets, endianness, signature coverage and raw signature encoding defined here.
+The old implementation is in [software/host/bfim_host.py](../software/host/bfim_host.py). It remains available for reference and must not be described as an STM32 validator.
