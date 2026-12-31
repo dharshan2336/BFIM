@@ -1,12 +1,12 @@
 # STM32/CMSIS Architecture — Project 07
 
-**Revision:** 0.1  
-**Date:** 26 December 2026  
-**Status:** Proposed software architecture; target-specific details remain open
+**Revision:** 0.2  
+**Date:** 31 December 2026  
+**Status:** Proposed software architecture; NUCLEO-F411RE recommended candidate, exact target confirmation pending
 
 ## 1. Purpose
 
-This document defines the software boundaries for the Project 07 STM32 bootloader. It is deliberately independent of a specific STM32 part until the exact MCU and board are confirmed.
+This document defines the software boundaries for the Project 07 STM32 bootloader. The recommended development-board candidate is NUCLEO-F411RE (STM32F411RE), but the board has not yet been confirmed as purchased or physically validated. Target-specific values must be frozen only after checking the exact MCU ordering code, board revision and official device documentation.
 
 ## 2. High-level flow
 
@@ -90,7 +90,7 @@ The update model shall distinguish at least these stages:
 
 Inject a simulated interruption before and after each state transition, including during erase, during image write, during validation and while writing commit metadata. A candidate must not become bootable until the complete image is validated and the commit rule is satisfied.
 
-Whether the target uses A/B slots, a staging area or another scheme depends on the actual flash geometry and available capacity. Do not select a layout before choosing the MCU.
+Whether the target uses A/B slots, a staging area or another scheme depends on the actual flash geometry and available capacity. Do not select a layout before confirming the MCU and memory map.
 
 ## 7. Target configuration required
 
@@ -123,12 +123,29 @@ The following layout is a proposed organisation, not a claim that these modules 
 - software/host/ for image fixtures, parser and simulation
 - tests/ for host unit, state-machine and fault-injection tests
 
-## 9. Hardware procurement note
+## 9. Hardware and procurement baseline
 
-The ATmega328P-PU and W25Q32 breakout belong to the previous ESP32-to-ATmega concept. The user has not purchased them. They are not required for host-side STM32 image parsing or boot-flow simulation.
+The recommended board candidate is **NUCLEO-F411RE (STM32F411RE)**. It includes an onboard ST-LINK programming/debug interface; a separate ST-LINK is not required for this board. A compatible USB Mini-B data cable is required for the ST-LINK USB connector.
 
-The STM32 MCU/board has not yet been identified. CMSIS target integration and physical tests remain blocked until the exact target is selected and available.
+The proposed component quantities, functions, optional demonstration peripherals and electrical cautions are maintained in [hardware/bill-of-materials.md](../hardware/bill-of-materials.md). The [hardware design notes](../hardware/README.md) are the current STM32 hardware overview.
+
+The proposed BOM includes the board, USB data cable, breadboard, jumper wires, SSD1306 OLED, red/green/yellow LEDs with individual 330 Ω resistors, two 10 kΩ resistors, tactile push button, three 100 nF capacitors, 5 V active buzzer, 2N2222 transistor, 1 kΩ base resistor and a digital multimeter.
+
+The display, LEDs, button and buzzer are optional user-interface/demo components; the bootloader's core image validation does not depend on them. The resistor/capacitor quantities are provisional and must be reconciled against the final schematic.
+
+The ATmega328P-PU and ESP32 belong to the superseded architecture and are excluded. The W25Q32 external SPI Flash breakout is deferred until the selected STM32's internal Flash capacity, erase geometry and update/staging strategy have been evaluated. Do not purchase it based only on the previous design.
 
 ## 10. Evidence status
 
-At this revision, this is an architecture proposal only. The host parser, simulation, portable C modules and CMSIS target build are not yet implemented under the STM32 Project 07 architecture. Record actual test commands, results and commit identifiers as those modules are developed.
+This remains an architecture and procurement proposal. No STM32 target build, physical board bring-up, peripheral wiring, flash programming, UART hardware test or hardware validation is claimed. The host parser, simulation, portable C modules and CMSIS target build must be reported separately with actual commands and results as they are implemented.
+
+## 11. Next engineering gates
+
+1. Confirm and obtain the exact NUCLEO-F411RE board (or record a different selected board).
+2. Verify the board and ST-LINK USB connection on the laptop.
+3. Read the exact MCU datasheet/reference manual and freeze target memory parameters.
+4. Define the Flash update strategy and decide whether external staging memory is needed.
+5. Complete host-side parser and malformed-image tests.
+6. Implement portable C validation and boot-policy modules.
+7. Add CMSIS target startup, linker and build configuration.
+8. Review the circuit schematic and validate the external demonstration peripherals before wiring.
