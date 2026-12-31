@@ -1,74 +1,72 @@
-# BFIM Completion Record — Project 07
+# BFIM project progress record
 
-**Record date:** 26 December 2026  
+**Record date:** 31 December 2026  
 **Repository:** https://github.com/dharshan2336/BFIM  
-**Overall status:** **Requirements and architecture transition in progress. STM32 implementation and validation have not yet started.**
+**Status:** Requirements and design documentation updated. STM32 software and hardware testing have not started.
 
-## 1. Current project direction
+## Current direction
 
-The active Project 07 requirements specify an STM32/CMSIS bootloader using modular Embedded C. The project must validate firmware images, check CRC/hash, manage boot selection and recover safely from interrupted updates. Host tests and simulation are required before hardware validation.
+Project 07 calls for an STM32/CMSIS bootloader written in modular Embedded C. It must check firmware images, verify CRC and hash, validate the application vector table, make a safe boot decision and handle interrupted updates.
 
-The exact STM32 MCU/board is not yet selected. No STM32-specific memory addresses, erase geometry, vector offset, CMSIS device header or linker configuration is approved.
+NUCLEO-F411RE is the recommended board candidate. The exact board has not been confirmed as purchased or available. No STM32 memory addresses, Flash erase geometry, vector offset, CMSIS device header or linker settings have been approved.
 
-## 2. Superseded architecture
+## Previous design
 
-The earlier ESP32-WROOM-32 + ATmega328P + W25Q32 design, ATmega package v1 and BFTR transport are retained in the repository as historical/reference material. They are not the current Project 07 architecture.
+The ESP32-WROOM-32, ATmega328P and W25Q32 design belongs to the earlier prototype. Its code, package format, transport protocol and diagrams remain in the repository for reference. They are not the implementation of Project 07.
 
-The user has not purchased the ATmega328P-PU DIP-28 or W25Q32 breakout. Those parts belonged to the earlier concept and are not blockers for STM32 host parser, test or simulation work.
+The ATmega328P-PU and W25Q32 breakout were not purchased for that earlier design. Neither is required to begin the current host-side work.
 
-## 3. Documentation changes in this revision
+## Documentation status
 
-- README updated to describe the STM32/CMSIS Project 07 direction.
-- System requirements replaced with testable image-validation, boot-selection and interrupted-update requirements.
-- Architecture decision records updated to mark the STM32/CMSIS direction current and the ESP32/ATmega concept superseded.
-- Master development plan reorganised into requirements, host parser, simulation, portable C core, CMSIS integration and verification stages.
-- Firmware README updated with portable-core and target-layer responsibilities.
-- Host README now identifies the existing AVR utility as legacy.
-- Verification plan expanded with malformed-image, boot-selection and interrupted-update cases.
-- Test report template updated for host, target build, simulation and future UART evidence.
-- Added STM32/CMSIS architecture document with decision flow, software boundaries and target-selection dependencies.
+The repository now contains:
+- Project 07 requirements and acceptance criteria.
+- STM32/CMSIS architecture notes.
+- Architecture decision records.
+- A development plan and test matrix.
+- A proposed STM32 hardware BOM.
+- STM32 hardware design notes.
+- A progress record and test report template.
+- Legacy notes for the previous ESP32/ATmega design.
 
-## 4. Workstream status
+## Work status
 
-| Workstream | Status | Evidence still required |
+| Workstream | Status | Evidence still needed |
 |---|---|---|
-| Project 07 requirements | Draft baseline updated | Review and approval |
-| STM32 target selection | Open | Exact part/board and documentation |
-| Image format | Not frozen | Header, CRC/hash coverage, signature policy and commit semantics |
-| Host image parser | Not started | Source, fixtures and passing tests |
-| Boot-flow simulation | Not started | State model and passing test matrix |
-| Interrupted-update model | Not started | Fault injection at every transition |
-| Portable Embedded C core | Not started | Host compiler build and unit tests |
-| CMSIS target build | Blocked | Target selection, device pack, startup and linker configuration |
-| Hardware validation | Blocked | Target hardware and test procedure |
-| UART evidence/demo | Not started | Working target and recorded logs |
+| Project 07 requirements | Draft updated | Review and approval |
+| STM32 board selection | Open | Exact board and MCU marking |
+| Image format | Not frozen | Header, CRC/hash coverage and commit rules |
+| Host image parser | Not started | Source code, fixtures and test results |
+| Boot-flow simulation | Not started | State model and test results |
+| Interrupted-update model | Not started | Fault injection at each update stage |
+| Portable Embedded C | Not started | Host build and unit-test output |
+| CMSIS target build | Waiting | Confirmed target, device pack and linker setup |
+| Hardware validation | Waiting | Board, wiring review and test results |
+| UART evidence and demo | Not started | Working target and recorded output |
 
-## 5. Acceptance criteria
+## Acceptance criteria
 
-1. Every malformed test image is rejected.
-2. A valid image passes header, bounds, CRC and hash validation.
-3. Bad CRC, bad hash, truncated image and invalid length are rejected.
-4. The simulated bootloader never selects an invalid application.
-5. An interruption at every update stage never makes a partial image bootable.
-6. If no valid application exists, the bootloader enters the documented recovery/fail-safe state.
-7. Host tests run reproducibly and in GitHub Actions.
-8. CMSIS target build is recorded separately and only after the exact STM32 target is selected.
+1. Every malformed image in the test matrix is rejected.
+2. A valid image passes header, bounds, CRC and hash checks.
+3. Bad CRC, bad hash, truncated images and invalid lengths are rejected.
+4. The boot model never selects an invalid application.
+5. An interruption at any update stage cannot make a partial image bootable.
+6. With no valid application, the bootloader enters the documented recovery state.
+7. Host tests run locally and in GitHub Actions.
+8. The CMSIS build is reported separately after the target is selected.
 
-## 6. Evidence rules
+## Evidence rules
 
-- Requirements and architecture documents are not implementation evidence.
-- A host simulation is not proof of physical flash behaviour.
-- A successful CMSIS compile is not proof of correct hardware boot selection.
-- UART logs are diagnostic evidence and must identify the build and decision result.
-- Mark unexecuted tests as BLOCKED or NOT RUN, never PASS.
+A requirements document is not proof that a feature works. A host simulation does not prove physical Flash behaviour. A successful compile does not prove that the bootloader starts the application correctly.
 
-## 7. Next engineering actions
+Use PASS only when there is reproducible output or recorded hardware evidence. Otherwise use FAIL, BLOCKED or NOT RUN.
 
-1. Confirm the exact STM32 MCU or development board.
-2. Obtain the corresponding datasheet, reference manual and CMSIS device pack.
-3. Freeze the image header and flash layout based on that device.
-4. Implement the host parser and malformed-image tests locally.
-5. Implement the boot-flow and interrupted-update simulation.
-6. Implement portable Embedded C modules and host compiler tests.
-7. Add the CMSIS target build and UART diagnostics.
-8. Complete hardware test procedure and capture physical evidence when the target board is available.
+## Next steps
+
+1. Confirm the STM32 board and record its exact MCU marking.
+2. Get the matching datasheet, reference manual and CMSIS device pack.
+3. Define the image header and Flash layout.
+4. Write the host parser and malformed-image tests locally.
+5. Write the boot-flow and interrupted-update simulation.
+6. Add portable Embedded C modules and host tests.
+7. Add the CMSIS target build after target confirmation.
+8. Carry out the hardware test procedure and save UART logs when the board is available.
