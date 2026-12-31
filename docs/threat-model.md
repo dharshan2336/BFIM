@@ -1,77 +1,44 @@
-# BFIM Threat Model
+# Threat model for the previous BFIM prototype
 
 **ID:** BFIM-THREAT-001  
 **Revision:** 0.1  
-**Status:** Initial prototype threat model; review is required before making security claims.
+**Status:** Historical threat model for the ESP32-to-ATmega design. A separate threat model is required for the STM32 Project 07 bootloader.
 
-## 1. Security objective
+## 1. Previous security objective
 
-BFIM is intended to stop the ESP32-controlled update path from programming the ATmega328P with firmware that is corrupted or not authorized by the configured signing key. The target should remain in reset until package validation, programming and read-back verification have all succeeded.
+The earlier design aimed to stop the ESP32-controlled update path from programming the ATmega328P with corrupted or incorrectly signed firmware. The target was intended to remain in reset until package validation, programming and read-back checks succeeded.
 
-## 2. Assets
+## 2. Assets in the previous design
 
-- Integrity of firmware accepted through the BFIM update path.
-- Integrity and authenticity of package metadata.
-- Host-side ECDSA P-256 signing private key.
-- ESP32 trust anchor (embedded verification public key).
-- Target MCU contents during and after an update.
-- Reset-interlock state and update state-machine integrity.
-- Any future protected monotonic firmware-version state.
+- Firmware accepted through the ESP32 update path.
+- Package metadata and the host ECDSA P-256 private key.
+- Public key stored by the ESP32 verifier.
+- ATmega contents during and after programming.
+- Reset-interlock and update-state logic.
+- Any future protected firmware-version state.
 
-## 3. Adversary capabilities considered
+## 3. Threats considered
 
-The initial prototype considers an attacker who can:
-- Send arbitrary, malformed, truncated or oversized package bytes over the host serial interface.
-- Modify or replay a previously captured package.
-- Corrupt bytes in transit or in external staging flash.
-- Supply a package signed by an unrelated key.
-- Interrupt power or reset the ESP32 during transfer/programming.
-- Replace or rewrite data stored in the external W25Q32 flash.
+The old prototype considered malformed or oversized serial packages, replayed packages, corrupted staging data, packages signed by another key, and power loss during transfer or programming.
 
-## 4. Explicitly out of scope / not yet defended
+## 4. Threats not covered by the old design
 
-The current architecture does not yet establish protection against:
-- An attacker with physical access who can connect directly to ATmega ISP and bypass BFIM.
-- Replacement, reprogramming or invasive modification of the ESP32 boot manager.
-- Extraction or misuse of the signing private key from a compromised host.
-- Fault injection, side-channel analysis or invasive chip attacks.
-- Denial of service, package starvation or repeated update interruption.
-- Rollback by an attacker who can rewrite all version state stored only in W25Q32.
-- Compromise of the development workstation or its build toolchain.
+The earlier design did not establish protection against direct ISP access, replacement or reprogramming of the ESP32, theft of the host signing key, fault injection, side-channel attacks, denial of service, or rollback using version data stored only in rewritable W25Q32 flash.
 
-Keep these exclusions visible in project claims and demonstration material.
+## 5. Previous trust boundaries
 
-## 5. Trust boundaries
+1. Host-to-ESP32 serial data was treated as untrusted.
+2. W25Q32 staging storage was mutable and had to be read back before programming.
+3. The ESP32 verifier held the public key and update state.
+4. The ESP32-to-ATmega ISP connection was the privileged programming path.
+5. The host private key had to remain outside source control.
 
-1. **Host to ESP32 serial:** treat all input as untrusted. Parse bounded frames and validate CRC, offsets, sequence and exact package length.
-2. **External W25Q32 staging flash:** this is mutable storage. Re-read and verify its contents before programming; do not treat its version field as trusted state.
-3. **ESP32 verifier:** this is the trust boundary that contains the public key and update state machine. Secure boot/flash encryption on the ESP32 have not yet been configured or evaluated.
-4. **ESP32 to ATmega ISP:** this is the privileged programming path. Hardware reset interlock and physical access control are required.
-5. **Host private key:** this is the most valuable signing secret. Keep it out of source control and out of ESP32 firmware.
+## 6. Controls proposed for the old prototype
 
-## 6. Required controls
+The earlier design called for strict package bounds, SHA-256 and ECDSA verification, CRC-32 for accidental corruption, a reset interlock, staging read-back, target read-back, protected version state and separate development/production keys.
 
-- Fixed package v1 format and strict length/target/version bounds.
-- SHA-256 and ECDSA P-256 verification over the defined canonical bytes.
-- CRC-32 used only to detect accidental corruption.
-- Fail-closed target reset interlock with a hardware-default asserted state.
-- Re-read staging storage and verify it before any ISP erase/program operation.
-- Read back target flash and compare it with the approved image.
-- Protected monotonic version state before claiming adversarial anti-rollback.
-- Explicit update states and failure handling; no reset release from generic cleanup/error paths.
-- Host private-key protection and separate development/production key policy.
+The ESP32 receiver and verifier were not completed. The reset interlock was a design concept and had not been electrically validated.
 
-## 7. Security acceptance tests
+## 7. Current STM32 project
 
-- Change image and header bytes; the package must be rejected.
-- Use an invalid signature or unknown signer; reject the package.
-- Use the wrong target, unsupported format, invalid lengths or trailing bytes; reject the package.
-- Replay an older version; reject it only when trusted monotonic state exists.
-- If storage read-back does not match, block programming.
-- If ISP programming fails or target read-back does not match, keep target RESET asserted.
-- Interrupt power or reset the ESP32 at each update stage; the safe reset state must remain.
-- Check that a serial ACK is not treated as cryptographic acceptance or update success.
-
-## 8. Current assessment
-
-The host package utility implements the package structure and host-side ECDSA signing/verification. The ESP32 receiver and verifier have not yet been implemented. The reset interlock is still a candidate concept and has not been measured. There is no evidence for an end-to-end security claim at this stage. BFIM is an external update gate, not an immutable secure-boot root inside the ATmega328P.
+Write a new threat model after the STM32 boot flow, update transport, Flash layout and authenticity requirements have been agreed. The old threat list and controls must not be presented as tested STM32 protections.
