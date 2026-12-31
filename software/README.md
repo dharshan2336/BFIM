@@ -1,61 +1,48 @@
-# Host Software and Toolchain
+# Host software and toolchain
 
-**Status:** Initial Python host reference utility implemented; seven host unit tests passed in GitHub Actions run #1. ESP32 interoperability is still pending.
+**Status:** The Python utility in this folder belongs to the earlier ATmega/ESP32 design. It is retained for reference. The STM32 image parser and simulator have not been written yet.
 
-## Implemented host utility
+## Existing host utility
 
-The code is in [software/host/](host/). It currently includes:
-
+The files in [software/host](host/) contain the old package builder and serial uploader. They support:
 - ECDSA P-256 development key generation.
-- BFIM package v1 creation and inspection.
+- Creation and inspection of BFIM package v1.
 - Package signature and digest verification.
-- BFTR serial framing and upload with sequence/ACK handling.
-- Seven host unit tests covering valid package, tampering, wrong key, wrong target, version-floor rejection, truncated package and oversized image.
+- BFTR serial framing and upload.
+- Seven unit tests for the old package format.
 
-See the [host utility guide](host/README.md) for installation and commands.
+These tests cover the ATmega328P package format. They do not test the STM32 image format or STM32 boot process.
 
-## Required tools
+## Dependencies
 
+The old utility uses:
 - Python 3.
-- `cryptography` for ECDSA P-256 and package cryptography.
-- `pyserial` for USB serial communication.
-- AVR-GCC for compiling target firmware.
-- AVRDUDE for target inspection/programming where required.
-- VS Code is optional.
+- `cryptography` for ECDSA and package checks.
+- `pyserial` for serial communication.
 
-Install dependencies from this directory:
+Install the old utility's dependencies from `software/host/`:
 
 ```bash
-python -m pip install -r host/requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-You can also follow the instructions in [host/README.md](host/README.md).
+AVR-GCC and AVRDUDE were listed for the previous ATmega target. They are not part of the STM32 toolchain.
 
-## Host responsibilities
+## Work planned for Project 07
 
-1. Accept and validate a target firmware binary.
-2. Enforce the configured image-size ceiling.
-3. Build the exact BFIM package v1 byte layout.
-4. Sign the canonical package bytes using the host private key.
-5. Verify and inspect packages before transfer.
-6. Transfer BFTR frames with bounded payloads, sequence handling and retries.
-7. Report transport acknowledgements separately from device verification/programming results.
+The new host tools will:
+1. Build valid and malformed STM32 image fixtures.
+2. Parse the versioned STM32 image header.
+3. Check lengths and memory bounds.
+4. Verify CRC and the selected cryptographic hash.
+5. Check vector-table values against a target configuration.
+6. Simulate boot selection and interrupted updates.
+7. Report test results with the input, expected result and observed result.
 
-## Security rules
+The image format and target memory map must be agreed before the parser is treated as final.
 
-- Keep private signing keys outside source control.
-- Never embed the private key in ESP32 firmware.
-- Provision only the trusted public key to the verifier.
-- Use separate development and production keys.
-- Host-side minimum-version checks are not secure anti-rollback.
-- Never interpret frame ACK as package acceptance or update success.
+## Key handling in the old utility
 
-## Pending work
+The old signing utility must keep private keys outside source control. Its host-side minimum-version option is not trusted anti-rollback protection. A transport ACK only confirms frame receipt; it does not mean a package was accepted or a target was programmed.
 
-- Add cross-platform test vectors and protocol conformance tests.
-- Add host/ESP32 serial interoperability tests when receiver firmware exists.
-- Define device result/status response semantics.
-- Improve port discovery, timeout diagnostics and exportable operation logs.
-- Pin toolchain and dependency versions after reproducible integration tests.
-
-The successful CI run proves only that the host unit-test suite passed. It does not prove device interoperability or hardware security.
+These rules describe the old package utility. They are not yet an implementation of STM32 key management.
