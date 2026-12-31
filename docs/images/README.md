@@ -1,29 +1,19 @@
-# BFIM Engineering Visual Assets
+# Engineering diagrams
 
-All diagrams in this directory are original, version-controlled SVG assets created for the BFIM repository. They are explanatory engineering visuals, not photographs or validated electrical schematics.
+The SVG files in this folder were drawn for the earlier ESP32-to-ATmega prototype. They do not describe the current STM32 Project 07 design.
 
-| Asset | Purpose | Status |
+| File | Original subject | Current status |
 |---|---|---|
-| [bfim-system-architecture.svg](bfim-system-architecture.svg) | Host, ESP32, W25Q32, ATmega and UI relationships | Conceptual architecture |
-| [bfim-update-sequence.svg](bfim-update-sequence.svg) | Fail-closed firmware update lifecycle | Behavioural sequence |
-| [bfim-hardware-interfaces.svg](bfim-hardware-interfaces.svg) | Proposed signal-level subsystem interfaces | Preliminary pin allocation |
-| [bfim-power-domains.svg](bfim-power-domains.svg) | 5 V and 3.3 V power-domain separation | Preliminary power concept |
+| `bfim-system-architecture.svg` | ESP32, W25Q32, ATmega and host | Legacy |
+| `bfim-update-sequence.svg` | ESP32 package reception and AVR programming | Legacy |
+| `bfim-hardware-interfaces.svg` | ESP32 GPIO and AVR ISP wiring | Legacy |
+| `bfim-power-domains.svg` | Previous ESP32/AVR power arrangement | Legacy |
 
-## Usage
+These drawings are kept as records of the earlier design. Do not use them to build or wire the STM32 project.
 
-Embed an asset in Markdown with a relative path, for example:
+The current STM32 hardware and software descriptions are in:
+- [STM32 hardware baseline](../../hardware/hardware-design-baseline.md)
+- [STM32 bill of materials](../../hardware/bill-of-materials.md)
+- [STM32/CMSIS architecture](../stm32-cmsis-architecture.md)
 
-```markdown
-![BFIM system architecture](images/bfim-system-architecture.svg)
-```
-
-The SVG source is directly editable as text. Keep the source in Git so future hardware or protocol changes can be reviewed in diffs.
-
-## Safety and accuracy notes
-
-- No diagram in this folder authorizes physical wiring.
-- The hardware interface image uses proposed GPIO assignments; check the current [hardware design baseline](../../hardware/hardware-design-baseline.md).
-- The power image is not a regulator schematic, load calculation or approved power tree.
-- The reset interlock is a requirement and candidate concept only; it has not been electrically validated.
-- Replace or supplement these conceptual visuals with reviewed KiCad schematic exports, PCB renders and real assembled-hardware photographs when those artifacts exist.
-- Do not use generated component images as evidence of purchased parts, actual module pin order or successful assembly.
+A replacement diagram should be added after the board, Flash layout and update transport have been confirmed. The existing SVGs are conceptual drawings, not electrical schematics or test evidence.
